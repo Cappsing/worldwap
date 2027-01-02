@@ -34,7 +34,7 @@ const VIEWS={eu:[[-15,-50],2.4],as:[[-140,-8],1.5],w:[[-20,-15],1],af:[[-18,-4],
 function sea(){return getComputedStyle(box).getPropertyValue("--sea").trim()?getComputedStyle(document.body).color&&cssVar("--sea"):"#cbdbe2"}
 function cssVar(n){const p=document.createElement("i");p.style.color=`var(${n})`;document.body.appendChild(p);const c=getComputedStyle(p).color;p.remove();return c}
 let SEA="#cbdbe2",INK="#1d1d1b",HALO="#fff";
-const HELLER=c=>{const h=/^rgba?\((\d+)/.exec(HALO);if(!h||+h[1]>99||!/^#[0-9a-f]{6}$/i.test(c))return c;return"#"+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*.45+255*.55).toString(16).padStart(2,"0")).join("")};function readColors(){SEA=cssVar("--sea");INK=cssVar("--ink");HALO=cssVar("--bg")}
+const HELLER=c=>{const h=/^rgba?\((\d+)/.exec(HALO);if(!h||+h[1]>99||!/^#[0-9a-f]{6}$/i.test(c))return c;return"#"+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*.45+255*.55).toString(16).padStart(2,"0")).join("")};function readColors(){SEA=cssVar("--sea");INK=cssVar("--ink");HALO=cssVar("--halo")}
 
 function resize(){
   const r=box.getBoundingClientRect();W=r.width;H=r.height;dpr=window.devicePixelRatio||1;
@@ -375,7 +375,7 @@ function openRoute(u){
   popEv={lon:u.lon,lat:u.lat};pop.innerHTML=h;pop.querySelector(".x").addEventListener("click",closePop);pop.hidden=false;pop.scrollTop=0;placePop();
 }
 function setFull(on,fromApi){
-  const b=document.body;b.classList.toggle("full",on);$("full").setAttribute("aria-pressed",on);$("full").textContent=on?"✕ Vollbild beenden":"⛶ Vollbild";
+  const b=document.body;b.classList.toggle("full",on);$("full").setAttribute("aria-pressed",on);$("full").textContent=on?" Vollbild beenden":" Vollbild";
   b.style.setProperty("--sh",document.querySelector(".strip").offsetHeight+"px");
   try{if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
     if(!on&&!fromApi&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
@@ -478,6 +478,8 @@ function fillFor(f){
   const base=countryColor(f.n),occ=OCC[f.s];
   return occ?stripes(base,occ):base;
 }
+// Legendenzeilen zu den uebrigen Besatzungen (Farbe aus OCC)
+const BESN={aufstand: "von Aufständischen beherrscht", "preuss_besetzt": "von Preußen und seinen Verbündeten besetzt", "franz_besetzt": "von Frankreich besetzt", "oester_besetzt": "von Österreich besetzt", "span_besetzt": "von Spanien besetzt", "birma_besetzt": "von Birma besetzt", "pers_besetzt": "von Persien besetzt", "port_besetzt": "von Portugal besetzt", "koalition_besetzt": "von den Siegermächten über Napoleon besetzt", "aegypt_besetzt": "von Ägypten besetzt", "us_besetzt": "von den USA besetzt", "allianz_besetzt": "von Briten, Franzosen und Osmanen besetzt (Krimkrieg)", "union_besetzt": "von den Nordstaaten zurückerobert", "para_besetzt": "von Paraguay besetzt", "tripel_besetzt": "von Brasilien, Argentinien und Uruguay besetzt", "chil_besetzt": "von Chile besetzt", "osman_besetzt": "vom Osmanischen Reich besetzt", "weisse": "Weiße Armeen (Russland)", "sowjet_besetzt": "von der Roten Armee erobert", "russ_besetzt": "von Russland besetzt"};
 function renderLegend(){
   const ld=D.snapshots&&N?snapFor(cur).date:"1939-09-01",present=new Set((snapFeats||[]).map(f=>f.s));
   if(stfOn){$("legend").innerHTML=`<span><b>Staatsform am ${esc(fmtDate(ld))}:</b></span>`+Object.entries(STFC).filter(([k])=>ld>="1900"||k!=="fas"&&k!=="kom").map(([k,v])=>`<span><i class="sw" style="background:${v[1]}"></i>${esc(stfN(k,ld))}</span>`).join("")+`<span><i class="sw" style="background:${VNONE};outline:1px dashed #999"></i>keine Angabe</span>`;return}
@@ -485,12 +487,16 @@ function renderLegend(){
   if(verlOn){const w=vWar(ld),lo=[0,...VSTEP.map(x=>x[0])];$("legend").innerHTML=`<span><b>Tote im ${w==="ww1"?"Ersten":"Zweiten"} Weltkrieg, Anteil an der Bevölkerung:</b></span>`+VSTEP.map((x,i)=>`<span><i class="sw" style="background:${x[1]}"></i>${i===VSTEP.length-1?`über ${lo[i]} %`:`${String(lo[i]).replace(".",",")} bis ${String(x[0]).replace(".",",")} %`}</span>`).join("")+`<span><i class="sw" style="background:${VNONE}"></i>keine Angaben</span>`;return}
   if(alliOn){$("legend").innerHTML=Object.entries(D.status).filter(([k])=>!present.size||present.has(k)).map(([k,s])=>ld>="1951-01-01"&&K70S[k]?{...s,label:K70S[k]}:s).map(s=>`<span><i class="sw" style="background:${esc(s.color)}"></i>${esc(s.label)}</span>`).join("")+`<span><i class="sw" style="background:var(--red);height:3px;border:0"></i>Frontlinie</span><span><i class="sw" style="background:#5d3a8c;height:3px;border:0"></i>Verteidigungslinie</span>`;return}
   const sw=(bg,fg)=>`background:${bg};background-image:repeating-linear-gradient(45deg,${fg} 0 2px,transparent 2px 6px)`;
-  const CN=ld>="1946-01-01"?CNAME2:ld<"1914-07-01"?{de:"Deutsches Reich",ah:"Österreich-Ungarn",os:"Osmanisches Reich",su:"Russland",fr:"Frankreich und Kolonien",gb:"Großbritannien und Kolonien",it:"Italien",jp:"Japan",cn:"China",us:"USA"}:ld<"1919-01-01"?{de:"Deutsches Reich",ah:"Österreich-Ungarn",tr:"Osmanisches Reich",bg:"Bulgarien",su:"Russland",fr:"Frankreich und Kolonien",gb:"Großbritannien und Kolonien",it:"Italien",us:"USA"}:CNAME;
-  $("legend").innerHTML=Object.entries(CN).map(([k,v])=>`<span><i class="sw" style="background:${CCOL[k]}"></i>${esc(v)}</span>`).join("")+
-    (ld<"1914-07-01"?[["russ_besetzt","besetzt von Russland","#b02a1e"],["japan_besetzt","besetzt von Japan","#6b3d16"],["brit_besetzt","besetzt von Großbritannien","#a8364e"],["buren_besetzt","besetzt von den Buren","#6b5320"],["acht_besetzt","besetzt von acht Mächten (Boxeraufstand)","#5d3a8c"],["ital_besetzt","besetzt von Italien","#2f6b34"]].filter(z=>present.has(z[0])).map(z=>`<span><i class="sw" style="${sw("#ddd",z[2])}"></i>${z[1]}</span>`).join(""):ld<"1919-01-01"?`<span><i class="sw" style="${sw("#ddd","#3a3a3a")}"></i>besetzt von den Mittelmächten</span><span><i class="sw" style="${sw("#ddd","#1f5aa6")}"></i>besetzt von der Entente</span>`:
-     ld>="1946-01-01"?`<span><i class="sw" style="${sw("#ddd","#1f5aa6")}"></i>von den Westmächten besetzt</span><span><i class="sw" style="${sw("#ddd","#b02a1e")}"></i>von der Sowjetunion besetzt</span><span><i class="sw" style="${sw("#ddd","#8f1d14")}"></i>von kommunistischen Truppen erobert</span>`+[["isr_besetzt","von Israel besetzt","#5d3a8c"],["aufstand","von Aufständischen beherrscht","#8a5a00"],["un_verwaltung","unter UN-Verwaltung","#2b7a6b"],...K80B].filter(z=>present.has(z[0])).map(z=>`<span><i class="sw" style="${sw("#ddd",z[2])}"></i>${z[1]}</span>`).join(""):
-     ld<"1939-08-01"?`<span><i class="sw" style="${sw("#ddd","#1f5aa6")}"></i>von den Siegermächten besetzt</span><span><i class="sw" style="${sw("#ddd","#6b3d16")}"></i>besetzt von Japan</span><span><i class="sw" style="${sw("#ddd","#3a2f1a")}"></i>Franco-Truppen (Spanien)</span><span><i class="sw" style="${sw("#ddd","#b8962a")}"></i>Weiße Armeen (Russland)</span>`:
-    `<span><i class="sw" style="${sw("#ddd","#3a3a3a")}"></i>besetzt von der Achse</span><span><i class="sw" style="${sw("#ddd","#6b3d16")}"></i>besetzt von Japan</span><span><i class="sw" style="${sw("#ddd","#b02a1e")}"></i>von der Roten Armee erobert</span><span><i class="sw" style="${sw("#ddd","#1f5aa6")}"></i>von den Westalliierten besetzt</span>`)+
+  const gez=new Set(),bes=(k,h)=>{k.forEach(z=>gez.add(z));return k.some(z=>present.has(z))?h:""};// nur Besetzungen, die an diesem Tag auf der Karte sind
+  const CN=ld>="1946-01-01"?CNAME2:ld<"1914-07-01"?{de:"Deutsches Reich",ah:"Österreich-Ungarn",os:"Osmanisches Reich",su:"Russland",fr:"Frankreich und Kolonien",gb:"Großbritannien und Kolonien",it:"Italien",jp:"Japan",cn:"China",us:"USA"}:ld<"1919-01-01"?{de:"Deutsches Reich",ah:"Österreich-Ungarn",os:"Osmanisches Reich",bg:"Bulgarien",su:"Russland",fr:"Frankreich und Kolonien",gb:"Großbritannien und Kolonien",it:"Italien",us:"USA"}:CNAME;
+  // nur Laender, die es auf der Karte dieses Tages gibt (selbst oder mit Kolonien)
+  const LL=D.laender,CDA=LL&&new Set((snapFeats||[]).filter(f=>!K70C[f.n]).map(f=>CCOL[LL.unit[f.n]]?LL.unit[f.n]:LL.colony[f.n]));
+  $("legend").innerHTML=Object.entries(CN).filter(([k])=>!CDA||CDA.has(k)).map(([k,v])=>`<span><i class="sw" style="background:${CCOL[k]}"></i>${esc(v)}</span>`).join("")+
+    (ld<"1914-07-01"?[["russ_besetzt","besetzt von Russland","#b02a1e"],["japan_besetzt","besetzt von Japan","#6b3d16"],["brit_besetzt","besetzt von Großbritannien","#a8364e"],["buren_besetzt","besetzt von den Buren","#6b5320"],["acht_besetzt","besetzt von acht Mächten (Boxeraufstand)","#5d3a8c"],["ital_besetzt","besetzt von Italien","#2f6b34"]].filter(z=>bes([z[0]],"1")).map(z=>`<span><i class="sw" style="${sw("#ddd",z[2])}"></i>${z[1]}</span>`).join(""):ld<"1919-01-01"?`${bes(["mm_besetzt"],`<span><i class="sw" style="${sw("#ddd","#3a3a3a")}"></i>besetzt von den Mittelmächten</span>`)}${bes(["entente_besetzt"],`<span><i class="sw" style="${sw("#ddd","#1f5aa6")}"></i>besetzt von der Entente</span>`)}`:
+     ld>="1946-01-01"?`${bes(["alliiert_besetzt"],`<span><i class="sw" style="${sw("#ddd","#1f5aa6")}"></i>von den Westmächten besetzt</span>`)}${bes(["sowjet_besetzt"],`<span><i class="sw" style="${sw("#ddd","#b02a1e")}"></i>von der Sowjetunion besetzt</span>`)}${bes(["kommunist_besetzt"],`<span><i class="sw" style="${sw("#ddd","#8f1d14")}"></i>von kommunistischen Truppen erobert</span>`)}`+[["isr_besetzt","von Israel besetzt","#5d3a8c"],["aufstand","von Aufständischen beherrscht","#8a5a00"],["un_verwaltung","unter UN-Verwaltung","#2b7a6b"],...K80B].filter(z=>bes([z[0]],"1")).map(z=>`<span><i class="sw" style="${sw("#ddd",z[2])}"></i>${z[1]}</span>`).join(""):
+     ld<"1939-08-01"?`${bes(["alliiert_besetzt","entente_besetzt"],`<span><i class="sw" style="${sw("#ddd","#1f5aa6")}"></i>von den Siegermächten besetzt</span>`)}${bes(["japan_besetzt"],`<span><i class="sw" style="${sw("#ddd","#6b3d16")}"></i>besetzt von Japan</span>`)}${bes(["nationalisten"],`<span><i class="sw" style="${sw("#ddd","#3a2f1a")}"></i>Franco-Truppen (Spanien)</span>`)}${bes(["weisse"],`<span><i class="sw" style="${sw("#ddd","#b8962a")}"></i>Weiße Armeen (Russland)</span>`)}`:
+    `${bes(["achse_besetzt","vichy"],`<span><i class="sw" style="${sw("#ddd","#3a3a3a")}"></i>besetzt von der Achse</span>`)}${bes(["japan_besetzt"],`<span><i class="sw" style="${sw("#ddd","#6b3d16")}"></i>besetzt von Japan</span>`)}${bes(["sowjet_besetzt"],`<span><i class="sw" style="${sw("#ddd","#b02a1e")}"></i>von der Roten Armee erobert</span>`)}${bes(["alliiert_besetzt"],`<span><i class="sw" style="${sw("#ddd","#1f5aa6")}"></i>von den Westalliierten besetzt</span>`)}`)+
+    [...present].filter(z=>OCC[z]&&!gez.has(z)).map(z=>`<span><i class="sw" style="${sw("#ddd",OCC[z])}"></i>${esc(BESN[z]||D.status[z].label)}</span>`).join("")+
     `<span><i class="sw" style="background:var(--red);height:3px;border:0"></i>Frontlinie</span><span><i class="sw" style="background:#5d3a8c;height:3px;border:0"></i>Verteidigungslinie</span><span style="opacity:.75">Jedes Land hat seine eigene Farbe.${ld<"1914-07-01"?" Kolonien sind heller gefärbt als ihr Mutterland.":` Der Knopf „Bündnisfarben“ färbt nach ${ld>="1946-01-01"?"Westen und Ostblock":"Achse und Alliierten"}.`}</span>`;
 }
 
@@ -597,7 +603,7 @@ function openBunker(b){
 }
 
 // ---- movement arrows for selected units
-function updSel(){$("clrsel").hidden=!selU.size;$("clrsel").textContent=`✕ Pfeile löschen (${selU.size})`}
+function updSel(){$("clrsel").hidden=!selU.size;$("clrsel").textContent=` Pfeile löschen (${selU.size})`}
 function unitById(id){const T=D.truppen;if(!T)return null;return T.units.find(u=>u.id===id)||(T.divisionen&&T.divisionen.named.find(u=>u.id===id))}
 function arrowHead(x0,y0,x1,y1,c){const a=Math.atan2(y1-y0,x1-x0),s=9;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-s*Math.cos(a-.45),y1-s*Math.sin(a-.45));ctx.lineTo(x1-s*Math.cos(a+.45),y1-s*Math.sin(a+.45));ctx.closePath();ctx.fillStyle=c;ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=1;ctx.stroke()}
 function drawArrows(){
@@ -694,8 +700,8 @@ function drawOps(){
 function hitO(x,y){let best=null,bd=12;for(const d of drawnO){const dd=Math.hypot(d.x-x,d.y-y);if(dd<bd){bd=dd;best=d}}return best&&best.o}
 function openOp(o){
   const z=o.ziel,side={achse:"Deutschland und Verbündete",japan:"Japan",alliiert:"Westalliierte",sowjet:"Sowjetunion",mm:"Mittelmächte",entente:"Entente",ru:"Russland"}[o.s];
-  let h=`<button class="x" aria-label="Schließen">×</button><h3>${esc(o.name)}</h3><div class="m">${esc(side)} · Ziel: ${esc(z[2])}</div><p class="ci">${esc(o.info)}</p><p class="cs">${o.amph?"⚓ Landung von See aus. ":""}Die Pfeile zeigen den Plan vereinfacht, nicht den genauen Verlauf.${o.plan?" Gestrichelt: nie ausgeführt.":""}</p>`;
-  if(ANIM[o.name])h+=`<button class="opanim" id="opanim">▶ Animation ansehen</button>`;
+  let h=`<button class="x" aria-label="Schließen">×</button><h3>${esc(o.name)}</h3><div class="m">${esc(side)} · Ziel: ${esc(z[2])}</div><p class="ci">${esc(o.info)}</p><p class="cs">${o.amph?" Landung von See aus. ":""}Die Pfeile zeigen den Plan vereinfacht, nicht den genauen Verlauf.${o.plan?" Gestrichelt: nie ausgeführt.":""}</p>`;
+  if(ANIM[o.name])h+=`<button class="opanim" id="opanim"> Animation ansehen</button>`;
   popEv={lon:z[0],lat:z[1]};pop.innerHTML=h;pop.querySelector(".x").addEventListener("click",closePop);
   if(ANIM[o.name])pop.querySelector("#opanim").addEventListener("click",()=>openAnim(o.name));pop.hidden=false;pop.scrollTop=0;placePop();
 }
@@ -781,7 +787,7 @@ function shipIcon(ctx,x,y,col,typ){
   else if(typ==="transport"){ctx.moveTo(x-11,y-1);ctx.lineTo(x+11,y-1);ctx.lineTo(x+8,y+5);ctx.lineTo(x-9,y+5);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillRect(x-7,y-6,5,5);ctx.fillRect(x,y-6,5,5)}
   else{ctx.moveTo(x-12,y);ctx.lineTo(x+13,y);ctx.lineTo(x+9,y+5);ctx.lineTo(x-10,y+5);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.rect(x-4,y-6,8,6);ctx.fill();ctx.stroke();ctx.fillRect(x+4,y-3,7,1.5);ctx.fillRect(x-11,y-3,7,1.5)}
   ctx.restore()}
-function closeAnim(){AN.on=false;AN.play=false;$("anim").hidden=true;$("anplay").textContent="▶"}
+function closeAnim(){AN.on=false;AN.play=false;$("anim").hidden=true;$("anplay").textContent=""}
 function animSize(){
   const c=$("ancv"),r=c.getBoundingClientRect(),dp=window.devicePixelRatio||1;
   c.width=Math.max(10,r.width*dp);c.height=Math.max(10,r.height*dp);AN.dp=dp;AN.w=r.width;AN.h=r.height;
@@ -803,7 +809,7 @@ function _unusedFit(b,r){
 function airCap(t){const A=AN.A;if(!A.flug)return Infinity;let m=Infinity;
   for(const r of A.air){const s0=dayN(r.d)+(r.off||0),d=r.dur||1;if(t>=s0-0.002&&t<=s0+d)m=Math.min(m,d)}
   return m===Infinity?Infinity:m/A.flug}
-function animPlay(on){AN.play=on;$("anplay").textContent=on?"⏸":"▶";if(on){if(AN.t>=AN.t1)AN.t=AN.t0;AN.last=performance.now();requestAnimationFrame(animTick)}}
+function animPlay(on){AN.play=on;$("anplay").textContent=on?"":"";if(on){if(AN.t>=AN.t1)AN.t=AN.t0;AN.last=performance.now();requestAnimationFrame(animTick)}}
 function animTick(now){
   if(!AN.on||!AN.play)return;
   const dt=(now-AN.last)/1000;AN.last=now;let sf=1;for(const[a,b,f,oa,ob]of AN.A.slow||[])if(AN.t>=dayN(a)+(oa||0)&&AN.t<dayN(b)+(ob||0))sf=f;const cap=airCap(AN.t);AN.t=Math.min(AN.t1,AN.t+dt/(+$("anspeed").value)*Math.min((AN.A.zeit||1)*sf,cap));
@@ -976,7 +982,7 @@ function animDraw(){
   $("andate").textContent=dayS(Math.floor(t+1e-6))+(A.uhr&&inSl?` · ${String(Math.floor(mi/60)%24).padStart(2,"0")}:${String(mi%60).padStart(2,"0")} Uhr`:"");
   let cp="";for(const k of A.cap)if(dayN(k.d)+(k.o||0)<=t+1e-6)cp=k.t;
   const airNow=A.air.filter(r=>r.t&&(()=>true)()).filter(r=>{const g=(t-dayN(r.d)-(r.off||0))/(r.dur||1);return g>=-0.02&&g<=1.05});
-  $("ancap").innerHTML=esc(cp)+(airNow.length?`<div class="anair">${airNow.map(r=>`✈ ${esc(r.t)}`).join("<br>")}</div>`:"");
+  $("ancap").innerHTML=esc(cp)+(airNow.length?`<div class="anair">${airNow.map(r=>` ${esc(r.t)}`).join("<br>")}</div>`:"");
 }
 function lossAt(l,t){let v=0,today=0;const td=Math.floor(t+1e-6);for(const[d,n,o,du]of l){const a=dayN(d)+(o||0),q=Math.max(0,Math.min(1,(t-a)/(du||1)));v+=n*q;if(Math.floor(a)===td)today+=n*q}return[v,today]}
 function animStats(){
@@ -997,7 +1003,7 @@ const g=`style="grid-template-columns:repeat(${ks.length},1fr)"`;
   el.innerHTML=head+block(S.cur||"An der Front",cur,false)+(S.nolo?"":block("Verluste bisher",lost,true))+(notes.length?`<div class="snote">${notes.join("<br>")}</div>`:"")+`<p class="ssrc">${esc(S.note)}</p>`;
 }
 function initAnim(){
-  $("anstattog").addEventListener("click",()=>{const b=document.querySelector(".anbody");b.classList.toggle("nostat");$("anstattog").textContent=b.classList.contains("nostat")?"📊 ›":"‹";setTimeout(()=>{animSize();animDraw()},10)});
+  $("anstattog").addEventListener("click",()=>{const b=document.querySelector(".anbody");b.classList.toggle("nostat");$("anstattog").textContent=b.classList.contains("nostat")?" ›":"‹";setTimeout(()=>{animSize();animDraw()},10)});
   $("anclose").addEventListener("click",closeAnim);
   $("anplay").addEventListener("click",()=>animPlay(!AN.play));
   $("anslider").addEventListener("input",e=>{AN.t=AN.t0+e.target.value/anSf();animPlay(false);animDraw()});
@@ -1096,7 +1102,7 @@ function lxLiz(im){const L=im.l||"",en=window.WWEN?"en":"de";let u="",m=/CC (BY(
 function lxQuelle(im){return lxLiz(im)+(im.u?` · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(im.u)}" target="_blank" rel="noopener">Originalseite</a>`:"")+(im.u&&!im.ki?" · Ausschnitt, verkleinert":"")}
 /*>BP*/
 function qImgs(){if(!QIMG.p)QIMG.p=(WL.an?wlBilder():fetch("bilder.json").then(r=>{if(!r.ok)throw r.status;return r.json()})).then(J=>QIMG.d=qImgBau(J)).catch(()=>{QIMG.d={};QIMG.p=null});return QIMG.p||Promise.resolve()}
-const QKAT={panzer:"Panzer",flugzeug:"Flugzeug",schiff:"Schiff",uboot:"U-Boot",waffe:"Waffe"},QTYP={pol:"Politik",mil:"Militär",and:"Sonstige"};
+const QKAT={panzer:"Panzer",flugzeug:"Flugzeug",schiff:"Schiff",uboot:"U-Boot",waffe:"Waffe"},QTYP={pol:"Politik",mil:"Militär",and:"Sonstige",zivil:"Sonstige",forscher:"Sonstige"};
 function qEraOk(era){return Q.era==="alle"||Q.era===era}
 function qNorm(t){return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss").replace(/[^a-z0-9]/g,"")}
 function qLev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);for(let j=1;j<=n;j++)d[0][j]=j;
@@ -1119,7 +1125,7 @@ function qStatsHtml(){const S=qload("ww_quiz_stats",{}),T=qload("ww_quiz_top",[]
   const rows=Object.keys(QNAME).map(t=>{const x=S[t];const r=x&&x.n?Math.round(x.p/x.n):null;
     return `<tr><td>${QNAME[t]}</td><td>${x?x.n:0}</td><td><div class="qbar"><i style="width:${r||0}%;background:${r==null?"#ccc":r>=70?"#3d9a5b":r>=40?"#e0a33a":"#d0533f"}"></i></div></td><td>${r==null?"–":r+" %"}</td></tr>`}).join("");
   const top=T.length?`<ol class="qtop">${T.map(e=>`<li><b>${e.s}</b> von ${e.m} · ${QERAN[e.era]||""}, ${QLVL[e.lvl]||e.lvl}${e.typ&&e.typ!=="mix"?", Übung „"+QNAME[e.typ]+"“":""}${e.th&&e.th!=="alle"&&QTH[e.th]?", Thema "+QTH[e.th].l:""} <span class="qmeta">${e.d}</span></li>`).join("")}</ol>`:"<div class=\"qmeta\">Noch keine Runde gespielt.</div>";
-  return `<h3>🏆 Deine Bestenliste</h3>${top}<h3>📊 Trefferquote je Fragetyp</h3><table class="qst"><tr><th>Fragetyp</th><th>Fragen</th><th></th><th>Punkte</th></tr>${rows}</table>
+  return `<h3> Deine Bestenliste</h3>${top}<h3> Trefferquote je Fragetyp</h3><table class="qst"><tr><th>Fragetyp</th><th>Fragen</th><th></th><th>Punkte</th></tr>${rows}</table>
   <div class="qmeta">Punkte im Durchschnitt pro Frage (100 % = immer voll richtig). Alles wird nur in diesem Browser gespeichert.</div>`}
 function qkm(a,b){return Math.round(d3.geoDistance(a,b)*6371)}
 function qToday(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -1200,12 +1206,12 @@ function qDailyEnd(){const d=Q.daily||qToday(),all=qDays(),r=all[d];Q.cur=null;Q
   const week=[...Array(7)].map((_,i)=>qDayAdd(qToday(),i-6)).map(k=>{const x=all[k];const wd=["So","Mo","Di","Mi","Do","Fr","Sa"][new Date(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10)).getDay()];
     return `<span class="qday${x?" on":""}${k===qToday()?" today":""}"><small>${wd}</small><b>${x?x.s:"–"}</b></span>`}).join("");
   const emo=r?r.r.map(qEmo).join(""):"",share=r?`Weltkriege-Tagesquiz ${qDayFmt(d)}: ${r.s} von ${r.m} Punkten\n${emo}${st>1?"\n🔥 "+st+" Tage in Folge":""}`:"";
-  $("qz").innerHTML=`<button class="qx" aria-label="Quiz schließen">×</button><h3>📅 Tagesquiz vom ${qDayFmt(d)}</h3>
+  $("qz").innerHTML=`<button class="qx" aria-label="Quiz schließen">×</button><h3> Tagesquiz vom ${qDayFmt(d)}</h3>
   ${r?`<div style="font-size:28px;font-weight:700">${r.s} von ${r.m} Punkten</div><div class="qemo">${emo}</div>`:""}
-  <div class="qstreak">🔥 Serie: <b>${st}</b> ${st===1?"Tag":"Tage"} · Beste Serie: <b>${bs}</b> · Gespielt: <b>${Object.keys(all).length}</b></div>
+  <div class="qstreak"> Serie: <b>${st}</b> ${st===1?"Tag":"Tage"} · Beste Serie: <b>${bs}</b> · Gespielt: <b>${Object.keys(all).length}</b></div>
   <div class="qweek">${week}</div>
   <div class="qmeta">Neue Fragen in ${Math.floor(mins/60)} Std. ${mins%60} Min. Es zählt immer der erste Versuch des Tages.</div>
-  <div class="qrow">${r?`<button class="qb" id="qshare">📋 Ergebnis kopieren</button>`:""}<button class="qb" id="qopt">Zum normalen Quiz</button></div><div id="qsharet" class="qmeta"></div>`;
+  <div class="qrow">${r?`<button class="qb" id="qshare"> Ergebnis kopieren</button>`:""}<button class="qb" id="qopt">Zum normalen Quiz</button></div><div id="qsharet" class="qmeta"></div>`;
   $("qz").querySelector(".qx").onclick=()=>{qDailyRestore();closeQuiz()};$("qopt").onclick=()=>{qDailyRestore();qStart()};
   if(r)$("qshare").onclick=()=>{const ok=()=>{$("qsharet").textContent="Kopiert! Du kannst es jetzt in eine Nachricht einfügen."};
     const fb=()=>{$("qsharet").innerHTML=`<textarea readonly rows="3" style="width:100%">${share}</textarea>`;const t=$("qsharet").querySelector("textarea");t.select()};
@@ -1908,10 +1914,10 @@ function qTip(q){const e=q.e,M=d=>MON[+d.slice(5,7)-1]+" "+d.slice(0,4),first=s=
   }return QLVT.includes(q.t)?q.tip:""}
 function qJoker(q,h){Q.jkUpd=null;const bar=h.querySelector(".qjk");if(!bar)return;const J=Q.jk||{h:0,t:0};
   const upd=()=>{bar.innerHTML=(q.t!=="reihe"&&!q.inp?`<button class="qb qsmall" id="qj50" ${J.h&&!Q.done&&!q.j50?"":"disabled"}>½ 50:50${Q.lern?"":` (${J.h})`}</button>`:"")+
-    `<button class="qb qsmall" id="qjt" ${J.t&&!Q.done&&!q.jt?"":"disabled"}>💡 Tipp${Q.lern?"":` (${J.t})`}</button>`;
+    `<button class="qb qsmall" id="qjt" ${J.t&&!Q.done&&!q.jt?"":"disabled"}> Tipp${Q.lern?"":` (${J.t})`}</button>`;
     if($("qj50"))$("qj50").onclick=()=>{if(!J.h||Q.done||q.j50)return;J.h--;Q.jkUsed=true;q.j50=1;const bs=[...h.querySelectorAll(".qopts .qb")];
       qshuffle(bs.filter((x,i)=>!q.opts[i].ok)).slice(0,2).forEach(x=>{x.disabled=true;x.classList.add("qoff")});upd()};
-    $("qjt").onclick=()=>{if(!J.t||Q.done||q.jt)return;J.t--;Q.jkUsed=true;q.jt=1;$("qtip").textContent="💡 "+qTip(q);$("qtip").hidden=false;
+    $("qjt").onclick=()=>{if(!J.t||Q.done||q.jt)return;J.t--;Q.jkUsed=true;q.jt=1;$("qtip").textContent=" "+qTip(q);$("qtip").hidden=false;
       if(q.t==="seite"&&$("qmap"))qMapInto("qmap",{d:q.d,hl:q.fs,mask:false});if(q.t==="front"&&$("qmap"))qMapInto("qmap",{d:q.d,lines:q.lines,mask:false});upd()}};
   upd();Q.jkUpd=upd}
 function qmake(used0){
@@ -2038,7 +2044,7 @@ function aAnswer(q,p){if(q.rep)return;const A=aLoad(),c=A.c;if(p>=50){c.richtig=
   if(q.t==="zitat")c.zitat=(c.zitat||0)+1;if(q.t==="zahl")c.zahl=(c.zahl||0)+1;if(q.t==="anim")c.anim=(c.anim||0)+1}
   if(q.t==="wo"&&q.tap&&p>=100)c.volltreffer=(c.volltreffer||0)+1;aSave(A);aCheck()}
 function aShow(){const A=aLoad(),h=$("qz"),n=ACH.filter(a=>A.got[a[0]]).length;
-  h.innerHTML=`<button class="qx" aria-label="Quiz schließen">×</button><h3>🏅 Abzeichen</h3><div>${n} von ${ACH.length} gesammelt</div><div class="achgrid">${ACH.map(([id,ic,nm,ds,f])=>{const g=A.got[id],[v,m]=f(A),pr=Math.min(1,v/m);
+  h.innerHTML=`<button class="qx" aria-label="Quiz schließen">×</button><h3> Abzeichen</h3><div>${n} von ${ACH.length} gesammelt</div><div class="achgrid">${ACH.map(([id,ic,nm,ds,f])=>{const g=A.got[id],[v,m]=f(A),pr=Math.min(1,v/m);
     return `<div class="ach${g?" got":""}"><span class="achi">${ic}</span><div><b>${esc(nm)}</b><small>${esc(ds)}</small>${g?`<small class="achd">Erreicht am ${qDayFmt(g)}</small>`:m>1?`<div class="achbar"><i style="width:${Math.round(pr*100)}%"></i></div><small>${Math.min(v,m)} von ${m}</small>`:""}</div></div>`}).join("")}</div>
   <div class="qrow"><button class="qb" id="qback">‹ Zurück</button></div>`;h.querySelector(".qx").onclick=closeQuiz;$("qback").onclick=qStart;h.scrollTop=0}
 function qkey(){return Q.era+"/"+Q.lvl+(Q.typ&&Q.typ!=="mix"?"/"+Q.typ:"")+(Q.thema&&Q.thema!=="alle"?"/T:"+Q.thema:"")}
@@ -2048,10 +2054,10 @@ function qShowStats(){const h=$("qz");h.innerHTML=`<button class="qx" aria-label
 function qStart(){
   qDailyRestore();
   const b=qbest(),h=$("qz");
-  h.innerHTML=`<button class="qx" aria-label="Quiz schließen">×</button><h3>🎯 Quiz: Geschichte ab 1750</h3>
-  ${(()=>{const t=qDays()[qToday()],st=qStreak();return `<div class="qdaily"><div><b>📅 Tagesquiz vom ${qDayFmt(qToday())}</b><br><span>10 Fragen, jeden Tag neu und für alle gleich.${st?` 🔥 Serie: ${st} ${st===1?"Tag":"Tage"}`:""}</span></div><button class="qb" id="qday">${t?`✓ Heute: ${t.s} Punkte`:"Tagesquiz spielen"}</button></div>`})()}
-  ${(()=>{const I=kInfo();return `<div class="qdaily qkartei"><div><b>🗂 Lernkartei</b><br><span>${I.n?`${I.n} Fragen gespeichert · Stufen ${I.box.map((n,i)=>`${i+1}: ${n}`).join(" · ")}`:"Falsch beantwortete Fragen landen hier und kommen an den nächsten Tagen wieder: nach 1, 2, 4, 7 und 14 Tagen, bis sie sitzen."}</span></div><button class="qb" id="qkart" ${I.due?"":"disabled"}>${I.due?`${I.due} ${I.due===1?"Frage":"Fragen"} üben`:I.next?`Nächste ${I.next}`:"Noch leer"}</button></div>`})()}
-  <div class="qdaily"><div><b>⇄ Länder-Quiz</b><br><span>10 Fragen zu Einwohnern, Fläche und Umrissen der Länder.</span></div><button class="qb" id="qlver">Länder-Quiz spielen</button></div>
+  h.innerHTML=`<button class="qx" aria-label="Quiz schließen">×</button><h3> Quiz: Geschichte ab 1750</h3>
+  ${(()=>{const t=qDays()[qToday()],st=qStreak();return `<div class="qdaily"><div><b> Tagesquiz vom ${qDayFmt(qToday())}</b><br><span>10 Fragen, jeden Tag neu und für alle gleich.${st?`  Serie: ${st} ${st===1?"Tag":"Tage"}`:""}</span></div><button class="qb" id="qday">${t?`✓ Heute: ${t.s} Punkte`:"Tagesquiz spielen"}</button></div>`})()}
+  ${(()=>{const I=kInfo();return `<div class="qdaily qkartei"><div><b> Lernkartei</b><br><span>${I.n?`${I.n} Fragen gespeichert · Stufen ${I.box.map((n,i)=>`${i+1}: ${n}`).join(" · ")}`:"Falsch beantwortete Fragen landen hier und kommen an den nächsten Tagen wieder: nach 1, 2, 4, 7 und 14 Tagen, bis sie sitzen."}</span></div><button class="qb" id="qkart" ${I.due?"":"disabled"}>${I.due?`${I.due} ${I.due===1?"Frage":"Fragen"} üben`:I.next?`Nächste ${I.next}`:"Noch leer"}</button></div>`})()}
+  <div class="qdaily"><div><b> Länder-Quiz</b><br><span>10 Fragen zu Einwohnern, Fläche und Umrissen der Länder.</span></div><button class="qb" id="qlver">Länder-Quiz spielen</button></div>
   <div>10 gemischte Fragen: <b>Wann war das?</b> · <b>Wo war das?</b> · <b>Was kam zuerst?</b> · <b>Wer war das?</b> · <b>Welches Land ist markiert?</b> · <b>Welche Seite?</b> · <b>Welche Schlacht ist das?</b> (Standbild aus einer Animation) · <b>Reihenfolge</b> · <b>Wer kämpfte?</b> · <b>Wie lange dauerte es?</b> · <b>Welche Staatsform?</b> · <b>Wer war Verbündeter?</b> · <b>Wie heißt die Stadt heute?</b> · <b>Welche Front?</b> · <b>Wer ist das?</b> · <b>Welche Waffe?</b> · <b>Aus welchem Land?</b> · <b>Bild erkennen</b> · <b>Wer hat das gesagt?</b> · <b>Welche Aussage ist falsch?</b> · <b>Wer gehört nicht dazu?</b> · <b>Zahlen schätzen</b> · <b>Wie ging es aus?</b> · <b>Welches Jahr zeigt die Karte?</b> · <b>Wo lebten die meisten Menschen?</b> · <b>Welches Land hat diesen Umriss?</b> Jede Frage hat vier Antworten, nur auf Experte tippst du Namen selbst ein.</div>
   <div class="qrow">Zeitraum <select id="qera"><option value="alle">1750 bis heute</option><option value="v2">Siebenjähriger Krieg und Unabhängigkeit der USA 1750–1788</option><option value="v3">Revolution und Napoleon 1789–1814</option><option value="v4">Zeit der Revolutionen 1815–1849</option><option value="v5">Zeit der Einigungskriege 1850–1879</option><option value="v8">Zeit der Kolonialreiche 1880–1899</option><option value="vor">Vor dem Krieg 1900–1914</option><option value="ww1">Erster Weltkrieg</option><option value="iw">Zwischenkriegszeit</option><option value="ww2">Zweiter Weltkrieg</option><option value="kk">Nach dem Krieg 1946–1950</option><option value="k7">Kalter Krieg 1951–1970</option><option value="k8">Kalter Krieg 1971–1990</option><option value="k9">Umbruch und neue Kriege 1991–2000</option><option value="ka">21. Jahrhundert ab 2001</option></select>
   <select id="qlvl"><option value="leicht">Leicht: wichtige Ereignisse, 2 Joker je Art</option><option value="mittel">Mittel: mehr Ereignisse, 1 Joker je Art</option><option value="alle">Experte: alle Ereignisse, knappe Antworten, keine Joker</option><option value="sehr">Sehr schwer: nur wenig bekannte Ereignisse, Personen und Waffen</option></select></div>
@@ -2059,8 +2065,8 @@ function qStart(){
   <div class="qrow">Spieler <select id="qmode"><option value="solo">Allein</option><option value="duo">Zu zweit (abwechselnd)</option></select>
    <span id="qnames" class="qnames"><input id="qn1" maxlength="16" aria-label="Name Spieler 1"> gegen <input id="qn2" maxlength="16" aria-label="Name Spieler 2"></span></div>
   <div class="qrow" id="qtyprow">Fragen <select id="qtyp"><option value="mix">Gemischt (Wettkampf)</option>${Object.keys(QNAME).map(t=>`<option value="${t}">Üben: ${QNAME[t]}</option>`).join("")}</select></div>
-  <div class="qmeta" id="qtyph"></div><div class="qmeta">📘 Lernmodus: ohne Punkte, Tipp und 50:50 so oft du willst. Falsche Fragen kommen kurz danach noch einmal, bis sie sitzen.</div>
-  <div class="qrow"><button class="qb" id="qgo">Los geht's</button><button class="qb qlernb" id="qlern">📘 Lernmodus</button>${qweak()?`<button class="qb" id="qweak">Schwächsten Typ üben</button>`:""}<button class="qb" id="qstb">🏆 Bestenliste</button><button class="qb" id="qach">🏅 Abzeichen ${(()=>{const A=aLoad();return ACH.filter(a=>A.got[a[0]]).length+"/"+ACH.length})()}</button><span class="qmeta" id="qbest"></span></div>`;
+  <div class="qmeta" id="qtyph"></div><div class="qmeta"> Lernmodus: ohne Punkte, Tipp und 50:50 so oft du willst. Falsche Fragen kommen kurz danach noch einmal, bis sie sitzen.</div>
+  <div class="qrow"><button class="qb" id="qgo">Los geht's</button><button class="qb qlernb" id="qlern"> Lernmodus</button>${qweak()?`<button class="qb" id="qweak">Schwächsten Typ üben</button>`:""}<button class="qb" id="qstb"> Bestenliste</button><button class="qb" id="qach"> Abzeichen ${(()=>{const A=aLoad();return ACH.filter(a=>A.got[a[0]]).length+"/"+ACH.length})()}</button><span class="qmeta" id="qbest"></span></div>`;
   $("qera").value=Q.era;$("qlvl").value=Q.lvl;$("qtyp").value=Q.typ||"mix";
   const sb=()=>{const v=b[qkey()];$("qbest").textContent=v?`Bestwert: ${v} von 1000 Punkten`:"";
     $("qtyph").textContent=Q.typ&&Q.typ!=="mix"?"Übungsmodus: 10 Fragen nur dieses Typs. Falsch beantwortete Fragen kommen am Ende noch einmal (ohne Punkte).":""};sb();
@@ -2153,7 +2159,7 @@ function qAsk(){qVor();
   }else if(q.t==="seite"){
     body=`<h3>Welche Seite?</h3>Zu welcher Seite gehörte <b>${esc(qShort(q.c.name))}</b> am ${qfmt(q.d)}? Das Land ist orange markiert.<div class="qstill qmapb" id="qmap"></div>${optsHtml}`;setTimeout(()=>qMapInto("qmap",{d:q.d,hl:q.fs,mask:true}),30);
   }
-  h.innerHTML=`<button class="qx" aria-label="Quiz schließen">×</button><div class="qmeta"><span>${Q.lern?`${Q.kartei?"🗂 Lernkartei":"📘 Lernmodus"} · ${q.rep?"Noch einmal · ":""}gelernt: ${Q.lernOk} von ${Q.lernN}`:Q.duo?"Runde "+(Math.floor(Q.i/2)+1)+" von "+Q.qs.length/2:q.rep?"Wiederholung":"Frage "+(Q.i+1)+" von "+Q.qs.length}${Q.typ&&Q.typ!=="mix"?" · Übung":""}${Q.thema&&Q.thema!=="alle"?" · "+qTh().l:""}${Q.daily?" · 📅 Tagesquiz":""}</span><span>${Q.duo||Q.lern?"":Q.score+" Punkte"}</span></div>${Q.duo?qDuoBar()+`<div class="qturn qp${Q.i%2}">👉 ${esc(Q.names[Q.i%2])} ist dran</div>`:""}${body}${Q.lvl!=="alle"||Q.lern?`<div class="qrow qjk"></div><div class="qtip" id="qtip" hidden></div>`:""}<div id="qres" class="qres"></div>`;
+  h.innerHTML=`<button class="qx" aria-label="Quiz schließen">×</button><div class="qmeta"><span>${Q.lern?`${Q.kartei?" Lernkartei":" Lernmodus"} · ${q.rep?"Noch einmal · ":""}gelernt: ${Q.lernOk} von ${Q.lernN}`:Q.duo?"Runde "+(Math.floor(Q.i/2)+1)+" von "+Q.qs.length/2:q.rep?"Wiederholung":"Frage "+(Q.i+1)+" von "+Q.qs.length}${Q.typ&&Q.typ!=="mix"?" · Übung":""}${Q.thema&&Q.thema!=="alle"?" · "+qTh().l:""}${Q.daily?" ·  Tagesquiz":""}</span><span>${Q.duo||Q.lern?"":Q.score+" Punkte"}</span></div>${Q.duo?qDuoBar()+`<div class="qturn qp${Q.i%2}"> ${esc(Q.names[Q.i%2])} ist dran</div>`:""}${body}${Q.lvl!=="alle"||Q.lern?`<div class="qrow qjk"></div><div class="qtip" id="qtip" hidden></div>`:""}<div id="qres" class="qres"></div>`;
   h.querySelector(".qx").onclick=closeQuiz;
   qJoker(q,h);
   if(q.inp&&$("qtype")){const fin=(ok,given)=>{if(Q.done)return;Q.done=true;if(Q.jkUpd)Q.jkUpd();const p=ok?100:0;Q.score+=p;
@@ -2263,13 +2269,13 @@ function qReveal(p,msg){
   if(Q.res&&!Q.cur.rep)Q.res.push(p);
   if(Q.cur.rep){Q.score-=p;if(!Q.lern)msg+=" (Wiederholung, keine Punkte)"}qstat(Q.cur.t,p);
   if(Q.duo){Q.duo.score[Q.i%2]+=p;const db=$("qz").querySelector(".qduo");if(db)db.outerHTML=qDuoBar()}
-  let kmsg="";if(!Q.duo){const q0=Q.cur;if(Q.kartei&&q0.kid&&!q0.rep){const r=kAnswer(q0.kid,p>=50);if(r===2){Q.kartei.done++;aInc("kartei");kmsg=" 🗂 Diese Frage hast du jetzt dauerhaft gelernt!"}else if(r===1){Q.kartei.up++;kmsg=" 🗂 Eine Stufe weiter in der Lernkartei."}else if(r===-1)Q.kartei.down++}
-    else if(!Q.kartei&&!q0.rep&&p<50){kAdd(q0);kmsg=" 🗂 Kommt morgen in deine Lernkartei."}}
+  let kmsg="";if(!Q.duo){const q0=Q.cur;if(Q.kartei&&q0.kid&&!q0.rep){const r=kAnswer(q0.kid,p>=50);if(r===2){Q.kartei.done++;aInc("kartei");kmsg="  Diese Frage hast du jetzt dauerhaft gelernt!"}else if(r===1){Q.kartei.up++;kmsg="  Eine Stufe weiter in der Lernkartei."}else if(r===-1)Q.kartei.down++}
+    else if(!Q.kartei&&!q0.rep&&p<50){kAdd(q0);kmsg="  Kommt morgen in deine Lernkartei."}}
   let lmsg="";if(Q.lern){const q0=Q.cur;if(p>=50){Q.lernOk++;if(q0.rep)lmsg="Jetzt sitzt es! ✓"}else{const m=Q.lernMiss.find(x=>x.lid===q0.lid);if(m)m.n++;else Q.lernMiss.push({lid:q0.lid,q:q0,n:1});
     const tries=(m?m.n:1);if(tries<3){Q.qs.splice(Math.min(Q.i+3,Q.qs.length),0,{...q0,rep:true,j50:0,jt:0,opts:q0.opts?qshuffle(q0.opts.map(o=>({...o}))):q0.opts,evs:q0.evs?qshuffle(q0.evs.slice()):q0.evs});lmsg="Schau dir die Erklärung an. Diese Frage kommt gleich noch einmal."}else{Q.lernOk++;lmsg="Diese Frage war schwer. Du findest sie am Ende in deiner Liste."}}}
   if(Q.typ&&Q.typ!=="mix"&&!Q.cur.rep&&p<50&&!Q.lern){const q0=Q.cur;Q.qs.push({...q0,rep:true,j50:0,jt:0,opts:q0.opts?qshuffle(q0.opts.map(o=>({...o}))):q0.opts,evs:q0.evs?qshuffle(q0.evs.slice()):q0.evs})}
   const q=Q.cur,e=q.e||(q.t==="zuerst"?q.first:null),last=Q.i+1>=Q.qs.length;const ds=e?(e.description||"").split(/(?<=[^\d]\.)\s/).slice(0,2).join(" "):(q.c&&q.c.info?q.c.info:"");
-  $("qres").innerHTML=`${q.masked&&e?`<div class="qmeta">${esc(e.title)}</div>`:""}<b>${msg}</b>${Q.lern?"":` +${p} Punkte`}${lmsg||kmsg?`<div class="qlern">${lmsg?"📘 "+lmsg:""}${kmsg}</div>`:""}<span>${ds}</span><div class="qrow">${q.n&&ANIM[q.n]?`<button class="qb qplay" id="qplay">▶ Animation ansehen</button>`:""}${qTarget(q)?`<button class="qb qmapgo" id="qmapgo">🌍 Auf der Karte ansehen</button>`:""}<button class="qb" id="qnext">${last?"Ergebnis zeigen":Q.duo?"Weiter: "+esc(Q.names[(Q.i+1)%2])+" ›":"Nächste Frage ›"}</button></div>`;
+  $("qres").innerHTML=`${q.masked&&e?`<div class="qmeta">${esc(e.title)}</div>`:""}<b>${msg}</b>${Q.lern?"":` +${p} Punkte`}${lmsg||kmsg?`<div class="qlern">${lmsg?" "+lmsg:""}${kmsg}</div>`:""}<span>${ds}</span><div class="qrow">${q.n&&ANIM[q.n]?`<button class="qb qplay" id="qplay"> Animation ansehen</button>`:""}${qTarget(q)?`<button class="qb qmapgo" id="qmapgo"> Auf der Karte ansehen</button>`:""}<button class="qb" id="qnext">${last?"Ergebnis zeigen":Q.duo?"Weiter: "+esc(Q.names[(Q.i+1)%2])+" ›":"Nächste Frage ›"}</button></div>`;
   if(q.n&&ANIM[q.n])$("qplay").onclick=()=>openAnim(q.n);
   if($("qmapgo"))$("qmapgo").onclick=qToMap;
   if(q.bar)$("qres").querySelector(".qrow").insertAdjacentHTML("beforebegin",lvBars(q));
@@ -2294,9 +2300,9 @@ function qLernCtx(q){if(q.ctx)return q.ctx;if(q.t==="zitat")return "„"+q.z.q+"
 function qLernEnd(){Q.cur=null;Q.mask=false;Q.hl=null;const N=Q.lernN,M=Q.lernMiss,first=N-M.length;
   const li=M.map(m=>{const q=m.q,c=qLernCtx(q);return `<li><b>${QNAME[q.t]}</b>${c?`: ${esc(c)}`:""}<br>Richtig: <b>${esc(qLernAns(q))}</b>${m.n>1?` <span class="qmeta">(${m.n}× falsch)</span>`:""}</li>`}).join("");
   const KI=Q.kartei,kinfo=kInfo();
-  $("qz").innerHTML=`<button class="qx" aria-label="Quiz schließen">×</button><h3>${KI?"🗂 Lernkartei für heute geschafft!":"📘 Lernrunde geschafft!"}</h3>
+  $("qz").innerHTML=`<button class="qx" aria-label="Quiz schließen">×</button><h3>${KI?" Lernkartei für heute geschafft!":" Lernrunde geschafft!"}</h3>
   <div style="font-size:22px;font-weight:700">${first} von ${N} Fragen auf Anhieb richtig</div>
-  ${KI?`<div class="qlern">🗂 ${KI.up+KI.done} Fragen eine Stufe weiter${KI.done?`, davon ${KI.done} dauerhaft gelernt`:""}. ${KI.down?`${KI.down} zurück auf Stufe 1, sie kommen morgen wieder.`:""}<br>In deiner Lernkartei: ${kinfo.n} Fragen${kinfo.due?`, ${kinfo.due} heute noch fällig`:kinfo.next?`, die nächsten ${kinfo.next}`:""}.</div>`:M.length?`<div class="qlern">🗂 Die falsch beantworteten Fragen kommen ab morgen in deiner Lernkartei wieder.</div>`:""}
+  ${KI?`<div class="qlern"> ${KI.up+KI.done} Fragen eine Stufe weiter${KI.done?`, davon ${KI.done} dauerhaft gelernt`:""}. ${KI.down?`${KI.down} zurück auf Stufe 1, sie kommen morgen wieder.`:""}<br>In deiner Lernkartei: ${kinfo.n} Fragen${kinfo.due?`, ${kinfo.due} heute noch fällig`:kinfo.next?`, die nächsten ${kinfo.next}`:""}.</div>`:M.length?`<div class="qlern"> Die falsch beantworteten Fragen kommen ab morgen in deiner Lernkartei wieder.</div>`:""}
   <div>${M.length?"Diese Fragen hast du in dieser Runde gelernt:":KI?"Alles richtig!":"Du wusstest alles schon. Probier ein schwereres Niveau oder ein anderes Thema!"}</div>${M.length?`<ul class="qlernl">${li}</ul>`:""}
   <div class="qrow"><button class="qb" id="qagain">Neue Lernrunde</button><button class="qb" id="qopt">Einstellungen</button></div>`;
   $("qz").querySelector(".qx").onclick=closeQuiz;$("qagain").onclick=()=>KI?(kDue().length?kStart():qStart()):qNew(true);if(KI)$("qagain").textContent=kDue().length?"Weiter mit der Lernkartei":"Zur Startseite";$("qopt").onclick=qStart;draw()}
@@ -2305,18 +2311,18 @@ function qEnd(){
   if(Q.daily){const all=qDays();if(!all[Q.daily]){all[Q.daily]={s:Q.score,m:Q.qs.length*100,r:Q.res.slice()};qstore("ww_quiz_daily",all);const A=aLoad();A.c.tage=(A.c.tage||0)+1;if(Q.score>=Q.qs.length*100)A.c.tagperfekt=(A.c.tagperfekt||0)+1;A.c.runden=(A.c.runden||0)+1;aSave(A);aCheck()}qDailyEnd();return}
   if(Q.duo){aInc("duo");Q.cur=null;const[a,b]=Q.duo.score,N=Q.names,w=a===b?-1:a>b?0:1;
     $("qz").innerHTML=`<button class="qx" aria-label="Quiz schließen">×</button><h3>Ergebnis</h3>
-    <div class="qwin">${w<0?"🤝 Unentschieden!":`🏆 ${esc(N[w])} gewinnt!`}</div>
+    <div class="qwin">${w<0?" Unentschieden!":` ${esc(N[w])} gewinnt!`}</div>
     <div class="qduo qduobig">${[0,1].map(i=>`<span class="qp qp${i}${i===w?" on":""}">${esc(N[i])}<b>${Q.duo.score[i]}</b><small>von ${Q.qs.length/2*100} Punkten</small></span>`).join("")}</div>
     <div class="qrow"><button class="qb" id="qagain">Revanche</button><button class="qb" id="qopt">Einstellungen</button></div>`;
     $("qz").querySelector(".qx").onclick=closeQuiz;$("qagain").onclick=qNew;$("qopt").onclick=qStart;draw();return}
   try{aRound()}catch(e){}Q.cur=null;Q.mask=false;Q.hl=null;const b=qbest(),key=qkey(),old=b[key]||0,max=Q.qs.filter(q=>!q.rep).length*100;let rec="";
-  if(Q.score>old){b[key]=Q.score;qsave(b);rec=old?"<br>🏆 Neuer Bestwert!":""}
+  if(Q.score>old){b[key]=Q.score;qsave(b);rec=old?"<br> Neuer Bestwert!":""}
   const T=qload("ww_quiz_top",[]),dt=new Date(),me={s:Q.score,m:max,era:Q.era,lvl:Q.lvl,typ:Q.typ||"mix",th:Q.thema||"alle",d:`${dt.getDate()}.${dt.getMonth()+1}.${dt.getFullYear()}`,ts:Date.now()};
   T.push(me);T.sort((a,c)=>c.s/c.m-a.s/a.m||c.s-a.s||c.ts-a.ts);const top=T.slice(0,10);qstore("ww_quiz_top",top);const pl=top.indexOf(me);
   if(pl>=0)rec+=`<br>Platz ${pl+1} in deiner Bestenliste.`;const reps=Q.qs.filter(q=>q.rep).length;if(reps)rec+=`<br>${reps} Frage${reps>1?"n":""} wiederholt.`;
   const r=Q.score/max,txt=r>=.9?"Hervorragend, du bist ein echter Geschichtskenner!":r>=.7?"Sehr gut!":r>=.5?"Gut gemacht.":r>=.3?"Nicht schlecht, da geht noch mehr.":"Weiter üben, die Karte hilft dabei!";
   $("qz").innerHTML=`<button class="qx" aria-label="Quiz schließen">×</button><h3>Ergebnis</h3><div style="font-size:28px;font-weight:700">${Q.score} von ${max} Punkten</div><div>${txt}${rec}</div>
-  <div class="qrow"><button class="qb" id="qagain">Nochmal spielen</button><button class="qb" id="qopt">Einstellungen</button><button class="qb" id="qstb2">🏆 Bestenliste</button></div>`;$("qstb2").onclick=qShowStats;
+  <div class="qrow"><button class="qb" id="qagain">Nochmal spielen</button><button class="qb" id="qopt">Einstellungen</button><button class="qb" id="qstb2"> Bestenliste</button></div>`;$("qstb2").onclick=qShowStats;
   $("qz").querySelector(".qx").onclick=closeQuiz;$("qagain").onclick=()=>{qNew()};$("qopt").onclick=qStart;draw();
 }
 function drawQuiz(){
@@ -2351,7 +2357,7 @@ const QLEX={};
 const QPLEX={};
 // ---- Waffen-Lexikon
 const LX={on:false,mode:"waf",C:{q:"",era:"alle"},B:{q:"",era:"alle",front:"alle",anim:false},q:"",era:"alle",kat:"alle",land:"alle",cur:null,list:[],scroll:0,P:{q:"",era:"alle",typ:"alle",land:"alle"},K:{w:"ww2",sort:"date",sel:null},V:{era:"alle",art:"alle",land:"alle",q:"",sel:null}};
-const LXERA={v2:"Siebenjähriger Krieg und Unabhängigkeit der USA 1750–1788",v3:"Revolution und Napoleon 1789–1814",v4:"Zeit der Revolutionen 1815–1849",v5:"Zeit der Einigungskriege 1850–1879",v8:"Zeit der Kolonialreiche 1880–1899",vor:"Vor dem Ersten Weltkrieg 1900–1914",ww1:"Erster Weltkrieg",iw:"Zwischenkriegszeit",ww2:"Zweiter Weltkrieg",kk:"Nach dem Krieg 1946–1950",k7:"Kalter Krieg 1951–1970",k8:"Kalter Krieg 1971–1990",k9:"Umbruch und neue Kriege 1991–2000",ka:"21. Jahrhundert 2001 bis heute"},LXICO={panzer:"🛡",flugzeug:"✈",schiff:"⚓",uboot:"🌊",waffe:"💥"},LXKAT={panzer:"Panzer und Fahrzeuge",flugzeug:"Flugzeuge",schiff:"Schiffe",uboot:"U-Boote",waffe:"Waffen und Geräte"};
+const LXERA={v2:"Siebenjähriger Krieg und Unabhängigkeit der USA 1750–1788",v3:"Revolution und Napoleon 1789–1814",v4:"Zeit der Revolutionen 1815–1849",v5:"Zeit der Einigungskriege 1850–1879",v8:"Zeit der Kolonialreiche 1880–1899",vor:"Vor dem Ersten Weltkrieg 1900–1914",ww1:"Erster Weltkrieg",iw:"Zwischenkriegszeit",ww2:"Zweiter Weltkrieg",kk:"Nach dem Krieg 1946–1950",k7:"Kalter Krieg 1951–1970",k8:"Kalter Krieg 1971–1990",k9:"Umbruch und neue Kriege 1991–2000",ka:"21. Jahrhundert 2001 bis heute"},LXICO={panzer:"",flugzeug:"",schiff:"",uboot:"",waffe:""},LXKAT={panzer:"Panzer und Fahrzeuge",flugzeug:"Flugzeuge",schiff:"Schiffe",uboot:"U-Boote",waffe:"Waffen und Geräte"};
 function lxOpen(){const mn=$("menu");if(mn){mn.hidden=true;$("menubtn").setAttribute("aria-expanded",false)}closePop();LX.on=true;$("lex").hidden=false;$("lexbtn").setAttribute("aria-pressed",true);
   lxList();qImgs().then(()=>{if(LX.on){if(LX.cur)(LX.mode==="per"?lpShow:LX.mode==="btl"?lbShow:LX.mode==="land"?lnShow:lxShow)(LX.cur);else lxList()}})}
 function lxClose(){VG.an=false;LX.back=null;LX.on=false;$("lex").hidden=true;$("lexbtn").setAttribute("aria-pressed",false)}
@@ -2359,12 +2365,12 @@ function lxFilt(){const q=qNorm(LX.q);const ord={v2:-6,v3:-5,v4:-4,v5:-3,v8:-2,v
   return QWAF.filter(x=>(LX.era==="alle"||x.era===LX.era)&&(LX.kat==="alle"||x.kat===LX.kat)&&(LX.land==="alle"||x.land===LX.land)&&(!q||qNorm(x.n+" "+(x.al||[]).join(" ")+" "+x.land).includes(q)))
    .sort((a,b)=>ord[a.era]-ord[b.era]||ko[a.kat]-ko[b.kat]||a.jahr-b.jahr||a.n.localeCompare(b.n))}
 function lxImg(n,w){return qB(n,w)}
-function lxTabs(){return `<div class="lxtab" role="tablist"><button data-m="waf" role="tab" aria-selected="${LX.mode==="waf"}" class="${LX.mode==="waf"?"on":""}">🛡 Waffen<small class="lxcnt"> (${QWAF.length})</small></button><button data-m="per" role="tab" aria-selected="${LX.mode==="per"}" class="${LX.mode==="per"?"on":""}">👤 Personen<small class="lxcnt"> (${QWER.length})</small></button><button data-m="btl" role="tab" aria-selected="${LX.mode==="btl"}" class="${LX.mode==="btl"?"on":""}">⚔ Schlachten${D&&D.events?`<small class="lxcnt"> (${lbAll().length})</small>`:""}</button><button data-m="land" role="tab" aria-selected="${LX.mode==="land"}" class="${LX.mode==="land"?"on":""}">🏳 Länder${D&&D.laender?`<small class="lxcnt"> (${Object.keys(D.laender.countries).length})</small>`:""}</button><button data-m="ke" role="tab" aria-selected="${LX.mode==="ke"}" class="${LX.mode==="ke"?"on":""}">📅 Kriegseintritte</button><button data-m="bv" role="tab" aria-selected="${LX.mode==="bv"}" class="${LX.mode==="bv"?"on":""}">🤝 Verträge<small class="lxcnt"> (${BV.length})</small></button><button data-m="nbg" role="tab" aria-selected="${LX.mode==="nbg"}" class="${LX.mode==="nbg"?"on":""}">⚖ Nürnberg<small class="lxcnt"> (24)</small></button></div>`}
+function lxTabs(){return `<div class="lxtab" role="tablist"><button data-m="waf" role="tab" aria-selected="${LX.mode==="waf"}" class="${LX.mode==="waf"?"on":""}"> Waffen<small class="lxcnt"> (${QWAF.length})</small></button><button data-m="per" role="tab" aria-selected="${LX.mode==="per"}" class="${LX.mode==="per"?"on":""}"> Personen<small class="lxcnt"> (${QWER.length})</small></button><button data-m="btl" role="tab" aria-selected="${LX.mode==="btl"}" class="${LX.mode==="btl"?"on":""}"> Schlachten${D&&D.events?`<small class="lxcnt"> (${lbAll().length})</small>`:""}</button><button data-m="land" role="tab" aria-selected="${LX.mode==="land"}" class="${LX.mode==="land"?"on":""}"> Länder${D&&D.laender?`<small class="lxcnt"> (${Object.keys(D.laender.countries).length})</small>`:""}</button><button data-m="ke" role="tab" aria-selected="${LX.mode==="ke"}" class="${LX.mode==="ke"?"on":""}"> Kriegseintritte</button><button data-m="bv" role="tab" aria-selected="${LX.mode==="bv"}" class="${LX.mode==="bv"?"on":""}"> Verträge<small class="lxcnt"> (${BV.length})</small></button><button data-m="nbg" role="tab" aria-selected="${LX.mode==="nbg"}" class="${LX.mode==="nbg"?"on":""}"> Nürnberg<small class="lxcnt"> (24)</small></button></div>`}
 function lxWireTabs(h){h.querySelectorAll(".lxtab button").forEach(b=>b.onclick=()=>{if(LX.mode===b.dataset.m)return;LX.mode=b.dataset.m;LX.scroll=0;lxList();h.scrollTop=0})}
 function lxList(){if(VG.an)return vgShow();if(LX.mode==="nbg")return nbgList();if(LX.mode==="ke")return keList();if(LX.mode==="bv")return bvList();if(LX.mode==="per")return lpList();if(LX.mode==="btl")return lbList();if(LX.mode==="land")return lnList();LX.cur=null;const L=lxFilt();LX.list=L;const lands=[...new Set(QWAF.map(x=>x.land))].sort((a,b)=>a.localeCompare(b));
   let g="",era="";for(const x of L){if(x.era!==era){era=x.era;g+=`<div class="lxera">${LXERA[era]}</div>`}const im=lxImg(x.n,1);
-    g+=`<button class="lxc" data-n="${esc(x.n)}"><div class="lxi">${im?`<img src="${im.src}" alt="" loading="lazy">`:LXICO[x.kat]}</div><b>${esc(x.n)}</b><span>${QKAT[x.kat]} · ${esc(x.land)} · ${x.jahr}</span></button>`}
-  $("lex").innerHTML=`<div class="lxh"><h2>📖 Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}
+    g+=`<button class="lxc" data-n="${esc(x.n)}"><div class="lxi" data-e="${LXICO[x.kat]||LXICO.waffe}">${im?`<img src="${im.src}" alt="" loading="lazy">`:""}</div><b>${esc(x.n)}</b><span>${QKAT[x.kat]} · ${esc(x.land)} · ${x.jahr}</span></button>`}
+  $("lex").innerHTML=`<div class="lxh"><h2> Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}
   <div class="lxf"><input id="lxq" type="search" placeholder="Suchen, zum Beispiel Tiger oder Spitfire …" value="${esc(LX.q)}" aria-label="Suchen"><select id="lxera"><option value="alle">Alle Zeiten</option>${Object.entries(LXERA).filter(z=>/*k8waf*/(z[0]!=="ka"||LX.mode==="btl"||LX.mode==="waf")&&(z[0]!=="k9"||LX.mode==="btl"||LX.mode==="waf")&&(z[0]!=="k8"||LX.mode==="btl"||LX.mode==="waf")&&(z[0]!=="k7"||LX.mode==="btl"||LX.mode==="waf")&&(z[0]!=="v8"||LX.mode==="btl"||LX.mode==="waf")&&(z[0]!=="vor"||LX.mode==="btl"||LX.mode==="waf")&&(z[0]!=="kk"||LX.mode==="land"||LX.mode==="btl"||LX.mode==="waf")).map(([k,v])=>`<option value="${k}"${LX.era===k?" selected":""}>${v}</option>`).join("")}</select><select id="lxland"><option value="alle">Alle Länder</option>${lands.map(l=>`<option${LX.land===l?" selected":""}>${esc(l)}</option>`).join("")}</select></div>
   <div class="lxk">${[["alle","Alle"],...Object.entries(LXKAT)].map(([k,v])=>`<button data-k="${k}" class="${LX.kat===k?"on":""}">${k==="alle"?"":LXICO[k]+" "}${v}</button>`).join("")}</div>
   <p class="lxn">${L.length} von ${QWAF.length} Einträgen. Tippe auf eine Karte für Text und technische Daten.</p><div class="lxg">${g||"<p>Nichts gefunden.</p>"}</div>`;
@@ -2382,27 +2388,27 @@ function lxEvents(x){if(!D||!D.events)return[];const k=pN(x.n.replace(/\s*\(.*\)
 function lxShow(n){const x=QWAF.find(y=>y.n===n);if(!x)return lxList();LX.cur=n;const im=lxImg(n,1),L=QLEX[n]||{t:"",s:[]},i=LX.list.findIndex(y=>y.n===n);
   const rows=[["Kategorie",QKAT[x.kat]],["Land",x.land],["Im Einsatz ab",String(x.jahr)],["Zeit",LXERA[x.era]],...L.s];const evs=lxEvents(x);
   const prev=i>0?LX.list[i-1]:null,next=i>=0&&i<LX.list.length-1?LX.list[i+1]:null;
-  const h=$("lex");h.innerHTML=`<div class="lxd"><div class="lxh"><button class="lxback">‹ Zur Übersicht</button><span style="flex:1"></span>${LX.back?`<button class="lxback lxmapb">${LX.back.l||"🌍 Zurück zur Karte"}</button>`:""}<button class="lxx" aria-label="Lexikon schließen">×</button></div>
-  <div class="lxbig${im?"":" none"}">${im?`<img src="${im.src}" alt="${esc(n)}">`:LXICO[x.kat]}</div>${im&&im.q?`<div class="lxcr">Bild: ${esc(im.q)}${lxQuelle(im)}</div>`:`<div class="lxcr">${im?"":"Für diesen Eintrag gibt es noch kein Bild."}</div>`}
+  const h=$("lex");h.innerHTML=`<div class="lxd"><div class="lxh"><button class="lxback">‹ Zur Übersicht</button><span style="flex:1"></span>${LX.back?`<button class="lxback lxmapb">${LX.back.l||" Zurück zur Karte"}</button>`:""}<button class="lxx" aria-label="Lexikon schließen">×</button></div>
+  <div class="lxbig${im?"":" none"}" data-e="${LXICO[x.kat]||LXICO.waffe}">${im?`<img src="${im.src}" alt="${esc(n)}">`:""}</div>${im&&im.q?`<div class="lxcr">Bild: ${esc(im.q)}${lxQuelle(im)}</div>`:`<div class="lxcr">${im?"":"Für diesen Eintrag gibt es noch kein Bild."}</div>`}
   <h3>${esc(n)}</h3><div class="lxm">${QKAT[x.kat]} · ${esc(x.land)} · ab ${x.jahr}</div><p>${esc(L.t)}</p>
   <table class="lxt"><tbody>${rows.map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>
   <h4>Gut zu wissen</h4><ul>${x.f.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
-  ${evs.length?`<h4>Auf der Karte</h4><div class="lxev">${evs.map((e,j)=>`<button data-j="${j}">🌍 ${esc(e.title)} <small>${esc(fmtRange(e))}</small></button>`).join("")}</div>`:""}
+  ${evs.length?`<h4>Auf der Karte</h4><div class="lxev">${evs.map((e,j)=>`<button data-j="${j}"> ${esc(e.title)} <small>${esc(fmtRange(e))}</small></button>`).join("")}</div>`:""}
   <div class="lxnav">${prev?`<button data-n="${esc(prev.n)}">‹ ${esc(prev.n)}</button>`:"<span></span>"}${next?`<button data-n="${esc(next.n)}">${esc(next.n)} ›</button>`:"<span></span>"}</div>
   <p class="lxnote">Die technischen Daten sind gerundete, ungefähre Angaben. Bei Fahrzeugen, Flugzeugen und Schiffen gab es oft mehrere Versionen mit unterschiedlichen Werten.</p></div>`;
   h.scrollTop=0;lxWireBack(h);h.querySelector(".lxback").onclick=lxList;h.querySelector(".lxx").onclick=lxClose;
   h.querySelectorAll(".lxnav button[data-n]").forEach(b=>b.onclick=()=>lxShow(b.dataset.n));
   h.querySelectorAll(".lxev button").forEach(b=>b.onclick=()=>{const e=evs[+b.dataset.j];lxClose();if(Q.on)closeQuiz();closePop();if(timer)togglePlay();show(idxOf(e.date));fly([-e.lon,-e.lat],Math.max(k,3),()=>openPop(e))})}
 // ---- Personen-Lexikon
-const LPICO={pol:"🏛",mil:"🎖",and:"👤"},LPTYP={pol:"Politik",mil:"Militär",and:"Andere (Widerstand, Spionage, Kunst …)"};
+const LPICO={pol:"",mil:"",and:""},LPTYP={pol:"Politik",mil:"Militär",and:"Andere (Widerstand, Spionage, Kunst …)"};
 function lpYears(n){const P=QPLEX[n];if(!P)return["",""];const g=(P.s.find(r=>r[0]==="Geboren")||[,""])[1],d=(P.s.find(r=>r[0]==="Gestorben")||[,""])[1];const y=s=>{const m=String(s).match(/\b(1[89]\d\d|20\d\d)\b/);return m?m[1]:""};return[y(g),y(d)]}
 function lpFilt(){const F=LX.P,q=qNorm(F.q);const ord={v2:-6,v3:-5,v4:-4,v5:-3,v8:-2,vor:-1,ww1:0,iw:1,ww2:2,kk:3,k7:4,k8:5,k9:6,ka:7};
-  return QWER.filter(x=>(F.era==="alle"||x.era===F.era)&&(F.typ==="alle"||x.typ===F.typ)&&(F.land==="alle"||x.land===F.land)&&(!q||qNorm(x.n+" "+(x.al||[]).join(" ")+" "+x.land).includes(q)))
+  return QWER.filter(x=>(F.era==="alle"||x.era===F.era)&&(F.typ==="alle"||x.typ===F.typ||F.typ==="and"&&!LPTYP[x.typ])&&(F.land==="alle"||x.land===F.land)&&(!q||qNorm(x.n+" "+(x.al||[]).join(" ")+" "+x.land).includes(q)))
    .sort((a,b)=>ord[a.era]-ord[b.era]||(+lpYears(a.n)[0]||0)-(+lpYears(b.n)[0]||0)||a.n.localeCompare(b.n))}
 function lpList(){LX.cur=null;const F=LX.P,L=lpFilt();LX.list=L;const lands=[...new Set(QWER.map(x=>x.land))].sort((a,b)=>a.localeCompare(b));
   let g="",era="";for(const x of L){if(x.era!==era){era=x.era;g+=`<div class="lxera">${LXERA[era]}</div>`}const im=lxImg(x.n),[a,b]=lpYears(x.n);
-    g+=`<button class="lxc per" data-n="${esc(x.n)}"><div class="lxi">${im?`<img src="${im.src}" alt="" loading="lazy">`:LPICO[x.typ]}</div><b>${esc(x.n)}</b><span>${QTYP[x.typ]} · ${esc(x.land)}${a?" · "+a+"–"+b:""}</span></button>`}
-  $("lex").innerHTML=`<div class="lxh"><h2>📖 Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}
+    g+=`<button class="lxc per" data-n="${esc(x.n)}"><div class="lxi" data-e="${LPICO.and}">${im?`<img src="${im.src}" alt="" loading="lazy">`:""}</div><b>${esc(x.n)}</b><span>${QTYP[x.typ]} · ${esc(x.land)}${a?" · "+a+"–"+b:""}</span></button>`}
+  $("lex").innerHTML=`<div class="lxh"><h2> Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}
   <div class="lxf"><input id="lxq" type="search" placeholder="Suchen, zum Beispiel Rommel oder Gandhi …" value="${esc(F.q)}" aria-label="Suchen"><select id="lxera"><option value="alle">Alle Zeiten</option>${Object.entries(LXERA).filter(z=>(z[0]!=="ka"||LX.mode==="btl"||LX.mode==="per")&&(z[0]!=="k9"||LX.mode==="btl"||LX.mode==="per")&&(z[0]!=="k8"||LX.mode==="btl"||LX.mode==="per")&&(z[0]!=="k7"||LX.mode==="btl"||LX.mode==="per")&&(z[0]!=="v8"||LX.mode==="btl"||LX.mode==="per")&&(z[0]!=="vor"||LX.mode==="btl"||LX.mode==="per")&&(z[0]!=="kk"||LX.mode==="land"||LX.mode==="btl"||LX.mode==="per")).map(([k,v])=>`<option value="${k}"${F.era===k?" selected":""}>${v}</option>`).join("")}</select><select id="lxland"><option value="alle">Alle Länder</option>${lands.map(l=>`<option${F.land===l?" selected":""}>${esc(l)}</option>`).join("")}</select></div>
   <div class="lxk">${[["alle","Alle"],...Object.entries(LPTYP)].map(([k,v])=>`<button data-k="${k}" class="${F.typ===k?"on":""}">${k==="alle"?"":LPICO[k]+" "}${v}</button>`).join("")}</div>
   <p class="lxn">${L.length} von ${QWER.length} Personen. Tippe auf eine Karte für Lebenslauf und Steckbrief.</p><div class="lxg">${g||"<p>Nichts gefunden.</p>"}</div>`;
@@ -2425,12 +2431,12 @@ function lpShow(n){const x=QWER.find(y=>y.n===n);if(!x)return lpList();LX.cur=n;
   const life=P.s.filter(r=>r[0]==="Geboren"||r[0]==="Gestorben"),rest=P.s.filter(r=>r[0]!=="Geboren"&&r[0]!=="Gestorben");
   const rows=[...life,["Land",x.land],["Bereich",QTYP[x.typ]],["Bekannt aus",LXERA[x.era]],...rest];const evs=lpEvents(x);const [a,b]=lpYears(n);
   const prev=i>0?LX.list[i-1]:null,next=i>=0&&i<LX.list.length-1?LX.list[i+1]:null;
-  const h=$("lex");h.innerHTML=`<div class="lxd per"><div class="lxh"><button class="lxback">‹ Zur Übersicht</button><span style="flex:1"></span>${LX.back?`<button class="lxback lxmapb">${LX.back.l||"🌍 Zurück zur Karte"}</button>`:""}<button class="lxx" aria-label="Lexikon schließen">×</button></div>
-  <div class="lxbig${im?"":" none"}">${im?`<img src="${im.src}" alt="${esc(n)}">`:LPICO[x.typ]}</div>${im&&im.q?`<div class="lxcr">Bild: ${esc(im.q)}${lxQuelle(im)}</div>`:`<div class="lxcr">${im?"":"Für diese Person gibt es noch kein Bild."}</div>`}
+  const h=$("lex");h.innerHTML=`<div class="lxd per"><div class="lxh"><button class="lxback">‹ Zur Übersicht</button><span style="flex:1"></span>${LX.back?`<button class="lxback lxmapb">${LX.back.l||" Zurück zur Karte"}</button>`:""}<button class="lxx" aria-label="Lexikon schließen">×</button></div>
+  <div class="lxbig${im?"":" none"}" data-e="${LPICO.and}">${im?`<img src="${im.src}" alt="${esc(n)}">`:""}</div>${im&&im.q?`<div class="lxcr">Bild: ${esc(im.q)}${lxQuelle(im)}</div>`:`<div class="lxcr">${im?"":"Für diese Person gibt es noch kein Bild."}</div>`}
   <h3>${esc(n)}</h3><div class="lxm">${QTYP[x.typ]} · ${esc(x.land)}${a?" · "+a+"–"+b:""}</div><p>${esc(P.t)}</p>
   <table class="lxt"><tbody>${rows.map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>
   <h4>Gut zu wissen</h4><ul>${x.f.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
-  ${evs.length?`<h4>Auf der Karte</h4><div class="lxev">${evs.map((e,j)=>`<button data-j="${j}">🌍 ${esc(e.title)} <small>${esc(fmtRange(e))}</small></button>`).join("")}</div>`:""}
+  ${evs.length?`<h4>Auf der Karte</h4><div class="lxev">${evs.map((e,j)=>`<button data-j="${j}"> ${esc(e.title)} <small>${esc(fmtRange(e))}</small></button>`).join("")}</div>`:""}
   <div class="lxnav">${prev?`<button data-n="${esc(prev.n)}">‹ ${esc(prev.n)}</button>`:"<span></span>"}${next?`<button data-n="${esc(next.n)}">${esc(next.n)} ›</button>`:"<span></span>"}</div>
   <p class="lxnote">Die Lebensdaten folgen gängigen Nachschlagewerken. Bei einigen Personen sind Tag oder Ort nicht sicher bekannt, dann steht nur das Jahr da.</p></div>`;
   h.scrollTop=0;lxWireBack(h);h.querySelector(".lxback").onclick=lpList;h.querySelector(".lxx").onclick=lxClose;
@@ -2440,15 +2446,15 @@ const BTLZ={};
 // ---- Schlachten-Lexikon
 const LBCOL={west:"#6b7a3a",ost:"#8c3b2f",med:"#3d6f8e",afr:"#b0803a",atl:"#2f5470",china:"#a0522d",pac:"#24727a",iw:"#6d5a8a",vor:"#8a6a3c",frueh:"#7a5a4c",einig:"#6a4f58",revol:"#5d6b4a",napol:"#4f5a7a",aufkl:"#5a6a3f"};
 function lbEra(e){return e.id>=13000&&e.id<14000?"v2":e.id>=12000&&e.id<13000?"v3":e.id>=11000&&e.id<12000?"v4":e.id>=10800&&e.id<11000?"v5":e.date<"1899-10-01"?"v8":e.date<"1914-06-01"?"vor":e.date<"1918-11-12"?"ww1":e.date<"1939-09-01"?"iw":e.date<"1946-01-01"?"ww2":e.date<"1951-01-01"?"kk":e.date<"1971-01-01"?"k7":e.date<"1991-01-01"?"k8":e.date<"2001-01-01"?"k9":"ka"}
-function lbIco(e){const s=e.title+" "+(e.place||"");return /Luft|Bomb|Zeppelin|Gotha|Blitz\b|Fokker|Tausend-Bomber/i.test(s)?"✈":/See|Schiff|Geleitzug|Flotte|U-Boot|Kreuzer|Versenkung|Untergang|Hafen|Bucht|Straße von|Meer|Golf/i.test(s)?"⚓":"⚔"}
+function lbIco(e){const s=e.title+" "+(e.place||"");return /Luft|Bomb|Zeppelin|Gotha|Blitz\b|Fokker|Tausend-Bomber/i.test(s)?"":/See|Schiff|Geleitzug|Flotte|U-Boot|Kreuzer|Versenkung|Untergang|Hafen|Bucht|Straße von|Meer|Golf/i.test(s)?"":""}
 function lbAll(){if(!D||!D.events)return[];if(!LX.ball)LX.ball=D.events.filter(e=>isBattle(e)&&e.lat!=null).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);return LX.ball}
 function lbFilt(){const F=LX.B,q=qNorm(F.q);return lbAll().filter(e=>(F.era==="alle"||lbEra(e)===F.era)&&(F.front==="alle"||frontOf(e)===F.front)&&(!F.anim||animFor(e))&&(!q||qNorm(e.title+" "+(e.place||"")).includes(q)))}
 function lbList(){LX.cur=null;const F=LX.B,L=lbFilt();LX.list=L;const FL=Object.fromEntries(FRONTS);
   let g="",era="";for(const e of L){const r=lbEra(e);if(r!==era){era=r;g+=`<div class="lxera">${LXERA[r]}</div>`}const f=frontOf(e);
-    g+=`<button class="lxc btl" data-n="${e.id}"><div class="lxi" style="background:${LBCOL[f]||"#555"}">${lbIco(e)}<small>${esc(FL[f]||"")}</small></div><b>${esc(e.title)}</b><span>${esc(fmtRange(e))}${e.place?" · "+esc(e.place):""}</span>${animFor(e)?`<span style="padding-top:0"><i class="lxbadge">▶ Animation</i></span>`:""}</button>`}
-  $("lex").innerHTML=`<div class="lxh"><h2>📖 Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}
+    g+=`<button class="lxc btl" data-n="${e.id}"><div class="lxi" style="background:${LBCOL[f]||"#555"}">${lbIco(e)}<small>${esc(FL[f]||"")}</small></div><b>${esc(e.title)}</b><span>${esc(fmtRange(e))}${e.place?" · "+esc(e.place):""}</span>${animFor(e)?`<span style="padding-top:0"><i class="lxbadge"> Animation</i></span>`:""}</button>`}
+  $("lex").innerHTML=`<div class="lxh"><h2> Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}
   <div class="lxf"><input id="lxq" type="search" placeholder="Suchen, zum Beispiel Verdun oder Midway …" value="${esc(F.q)}" aria-label="Suchen"><select id="lxera"><option value="alle">Alle Zeiten</option>${Object.entries(LXERA).filter(z=>(z[0]!=="ka"||LX.mode==="btl")&&(z[0]!=="k9"||LX.mode==="btl")&&(z[0]!=="k8"||LX.mode==="btl")&&(z[0]!=="k7"||LX.mode==="btl")&&(z[0]!=="v8"||LX.mode==="land"||LX.mode==="btl")&&(z[0]!=="vor"||LX.mode==="land"||LX.mode==="btl")&&(z[0]!=="kk"||LX.mode==="land"||LX.mode==="btl")).map(([k,v])=>`<option value="${k}"${F.era===k?" selected":""}>${v}</option>`).join("")}</select><select id="lxland"><option value="alle">Alle Fronten</option>${FRONTS.map(([k,v])=>`<option value="${k}"${F.front===k?" selected":""}>${esc(v)}</option>`).join("")}</select></div>
-  <div class="lxk"><button data-k="0" class="${F.anim?"":"on"}">Alle Schlachten</button><button data-k="1" class="${F.anim?"on":""}">▶ Nur mit Animation</button></div>
+  <div class="lxk"><button data-k="0" class="${F.anim?"":"on"}">Alle Schlachten</button><button data-k="1" class="${F.anim?"on":""}"> Nur mit Animation</button></div>
   <p class="lxn">${L.length} von ${lbAll().length} Schlachten. Tippe auf eine Karte für Steckbrief, Karte und Beteiligte.</p><div class="lxg">${g||"<p>Nichts gefunden.</p>"}</div>`;
   const h=$("lex");h.querySelector(".lxx").onclick=lxClose;lxWireTabs(h);
   $("lxq").oninput=e=>{F.q=e.target.value;const pos=e.target.selectionStart;lbList();const i=$("lxq");i.focus();i.setSelectionRange(pos,pos)};
@@ -2469,10 +2475,10 @@ function lbShow(id){const e=lbAll().find(x=>x.id===id);if(!e)return lbList();LX.
   const ppl=pFind(e.title+" . "+(e.summary||"")+" . "+(e.description||""),{era:pEraOf(e.date||""),date:e.date,max:8});
   const txt=String(e.description||e.summary||"").split(/\n+/).filter(Boolean);if(evSum(e))txt.unshift(evSum(e));
   const prev=i>0?LX.list[i-1]:null,next=i>=0&&i<LX.list.length-1?LX.list[i+1]:null;
-  const h=$("lex");h.innerHTML=`<div class="lxd btl"><div class="lxh"><button class="lxback">‹ Zur Übersicht</button><span style="flex:1"></span>${LX.back?`<button class="lxback lxmapb">${LX.back.l||"🌍 Zurück zur Karte"}</button>`:""}<button class="lxx" aria-label="Lexikon schließen">×</button></div>
+  const h=$("lex");h.innerHTML=`<div class="lxd btl"><div class="lxh"><button class="lxback">‹ Zur Übersicht</button><span style="flex:1"></span>${LX.back?`<button class="lxback lxmapb">${LX.back.l||" Zurück zur Karte"}</button>`:""}<button class="lxx" aria-label="Lexikon schließen">×</button></div>
   <h3>${lbIco(e)} ${esc(e.title)}</h3><div class="lxm">${esc(fmtRange(e))}${e.place?" · "+esc(e.place):""}</div>
   <div class="lxmap" id="lbmap"></div><div class="lxcr">Grenzen am ${esc(fmtDate(e.date))}, roter Kreis = Ort der Schlacht</div>
-  <div class="lxbtns">${an?`<button class="an" id="lbanim">▶ Animation ansehen</button>`:""}<button id="lbmapgo">🌍 Auf der Karte ansehen</button></div>
+  <div class="lxbtns">${an?`<button class="an" id="lbanim"> Animation ansehen</button>`:""}<button id="lbmapgo"> Auf der Karte ansehen</button></div>
   ${txt.map(s=>`<p>${esc(s)}</p>`).join("")}
   <table class="lxt"><tbody>${rows.map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>
   ${ppl.length?`<h4>Beteiligt</h4><div class="lxppl">${ppl.map(n=>`<button data-p="${esc(n)}"><img src="${QIMG.d[n].src}" alt="" loading="lazy"><span>${esc(n)}</span></button>`).join("")}</div>`:""}
@@ -2539,8 +2545,8 @@ function lnFilt(){const F=LX.C,q=qNorm(F.q);return lnAll().filter(k=>{const S=ln
 function lnList(){LX.cur=null;const F=LX.C,L=lnFilt();LX.list=L.map(k=>({k}));let g="",grp="";
   for(const k of L){const big=LNGM.has(k),G=big?"Großmächte":"Weitere Länder";if(G!==grp){grp=G;g+=`<div class="lxera">${G}</div>`}const S=lnSecs(k),C=D.laender.countries[k];
     g+=`<button class="lxc land" data-n="${k}"><div class="lxi" style="background:${CCOL[k]||"#888"}">${esc(C.name.slice(0,1))}</div><b>${esc(C.name)}</b><span>${S.map(s=>LXERA[s.era]).join(" · ")}</span></button>`}
-  $("lex").innerHTML=`<div class="lxh"><h2>📖 Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}
-  <div class="lxf"><input id="lxq" type="search" placeholder="Suchen, zum Beispiel Finnland oder Japan …" value="${esc(F.q)}" aria-label="Suchen"><select id="lxera"><option value="alle">Alle Zeiten</option>${Object.entries(LXERA).filter(z=>(z[0]!=="ka"||LX.mode==="land"||LX.mode==="btl")&&(z[0]!=="k9"||LX.mode==="land"||LX.mode==="btl")&&(z[0]!=="k8"||LX.mode==="land"||LX.mode==="btl")&&(z[0]!=="k7"||LX.mode==="land"||LX.mode==="btl")&&(z[0]!=="v8"||LX.mode==="land"||LX.mode==="btl")&&(z[0]!=="vor"||LX.mode==="land"||LX.mode==="btl")&&(z[0]!=="kk"||LX.mode==="land"||LX.mode==="btl")).map(([k,v])=>`<option value="${k}"${F.era===k?" selected":""}>${v}</option>`).join("")}</select><button id="lnvgb" class="lncmpb">⇄ Zwei Länder vergleichen</button><button id="lncmpb" class="lncmpb">📊 Kampfkraft vergleichen</button><button id="lnvb" class="lncmpb">🕯 Verluste vergleichen</button></div>
+  $("lex").innerHTML=`<div class="lxh"><h2> Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}
+  <div class="lxf"><input id="lxq" type="search" placeholder="Suchen, zum Beispiel Finnland oder Japan …" value="${esc(F.q)}" aria-label="Suchen"><select id="lxera"><option value="alle">Alle Zeiten</option>${Object.entries(LXERA).filter(z=>(z[0]!=="ka"||LX.mode==="land"||LX.mode==="btl")&&(z[0]!=="k9"||LX.mode==="land"||LX.mode==="btl")&&(z[0]!=="k8"||LX.mode==="land"||LX.mode==="btl")&&(z[0]!=="k7"||LX.mode==="land"||LX.mode==="btl")&&(z[0]!=="v8"||LX.mode==="land"||LX.mode==="btl")&&(z[0]!=="vor"||LX.mode==="land"||LX.mode==="btl")&&(z[0]!=="kk"||LX.mode==="land"||LX.mode==="btl")).map(([k,v])=>`<option value="${k}"${F.era===k?" selected":""}>${v}</option>`).join("")}</select><button id="lnvgb" class="lncmpb"> Zwei Länder vergleichen</button><button id="lncmpb" class="lncmpb"> Kampfkraft vergleichen</button><button id="lnvb" class="lncmpb"> Verluste vergleichen</button></div>
   <p class="lxn">${L.length} von ${lnAll().length} Ländern. Tippe auf eine Karte für Anführer, Staatsform, Kampfkraft und Verluste.</p><div class="lxg">${g||"<p>Nichts gefunden.</p>"}</div>`;
   const h=$("lex");h.querySelector(".lxx").onclick=lxClose;lxWireTabs(h);
   $("lxq").oninput=e=>{F.q=e.target.value;const pos=e.target.selectionStart;lnList();const i=$("lxq");i.focus();i.setSelectionRange(pos,pos)};
@@ -2561,16 +2567,16 @@ function lnShow(key){const C=D.laender.countries[key];if(!C)return lnList();LX.c
     <table class="lxt lntab"><tbody><tr><th>Staatsform</th><td>${esc(s.staat||"–")}</td></tr><tr><th>Ideologie</th><td>${esc(s.ideo||"–")}</td></tr>
     ${s.era==="iw"||s.era==="kk"||s.era==="k7"||s.era==="k8"||s.era==="k9"||s.era==="ka"||s.era==="vor"||s.era==="v8"||s.era==="v5"||s.era==="v4"||s.era==="v3"||s.era==="v2"||s.stars==null?"":`<tr><th>Kampfkraft</th><td>${lnStars(s.stars)}</td></tr>`}${s.lager?`<tr><th>${s.era==="k9"||s.era==="ka"?"Bündnisse":"Lager im Kalten Krieg"}</th><td>${esc(s.lager)}</td></tr>`:""}${s.soldaten?`<tr><th>Soldaten</th><td>${esc(s.soldaten)}</td></tr>`:""}${s.tote?`<tr><th>Gefallene</th><td>${esc(s.tote)}</td></tr>`:""}</tbody></table>
     ${s.info?`<p>${esc(s.info)}</p>`:""}${s.staerken?`<p><b>Stärken und Schwächen:</b> ${esc(s.staerken)}</p>`:""}
-    <h5>Anführer</h5><table class="lxt lntab"><tbody>${(s.leaders||[]).map(l=>{const P=lkPerson(l.name);return `<tr><th>${s.era==="v2"?lnSpan2(l):s.era==="v3"?lnSpan3(l):s.era==="v4"?lnSpan4(l):s.era==="v5"?lnSpan5(l):s.era==="v8"?lnSpan8(l):s.era==="vor"?lnSpan(l):`${esc(fmtDate(l.von))} bis ${esc(fmtDate(l.bis))}`}</th><td>${P?`<button data-p="${esc(P.n)}">${esc(l.name)} 📖</button>`:esc(l.name)}<br><small>${esc(l.rolle)}</small></td></tr>`}).join("")}</tbody></table>
+    <h5>Anführer</h5><table class="lxt lntab"><tbody>${(s.leaders||[]).map(l=>{const P=lkPerson(l.name);return `<tr><th>${s.era==="v2"?lnSpan2(l):s.era==="v3"?lnSpan3(l):s.era==="v4"?lnSpan4(l):s.era==="v5"?lnSpan5(l):s.era==="v8"?lnSpan8(l):s.era==="vor"?lnSpan(l):`${esc(fmtDate(l.von))} bis ${esc(fmtDate(l.bis))}`}</th><td>${P?`<button data-p="${esc(P.n)}">${esc(l.name)} </button>`:esc(l.name)}<br><small>${esc(l.rolle)}</small></td></tr>`}).join("")}</tbody></table>
     ${kr.length?`<h5>Kampfkraft im Verlauf</h5>${lnChart(s)}<ul class="lnkr">${kr.map(x=>`<li>${lnStars(x.stars)} <b>ab ${esc(fmtDate(x.von))}:</b> ${esc(x.soldaten||"")}</li>`).join("")}</ul>`:""}
-    <div class="lxbtns"><button data-go="${s.era}">🌍 Auf der Karte (${esc(fmtDate(lnD(key,s.era)))})</button></div></div>`};
-  const h=$("lex");h.innerHTML=`<div class="lxd land"><div class="lxh"><button class="lxback">‹ Zur Übersicht</button><span style="flex:1"></span>${LX.back?`<button class="lxback lxmapb">${LX.back.l||"🌍 Zurück zur Karte"}</button>`:""}<button class="lxx" aria-label="Lexikon schließen">×</button></div>
+    <div class="lxbtns"><button data-go="${s.era}"> Auf der Karte (${esc(fmtDate(lnD(key,s.era)))})</button></div></div>`};
+  const h=$("lex");h.innerHTML=`<div class="lxd land"><div class="lxh"><button class="lxback">‹ Zur Übersicht</button><span style="flex:1"></span>${LX.back?`<button class="lxback lxmapb">${LX.back.l||" Zurück zur Karte"}</button>`:""}<button class="lxx" aria-label="Lexikon schließen">×</button></div>
   <h3><span style="display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:-2px;background:${CCOL[key]||"#888"}"></span> ${esc(C.name)}</h3><div class="lxm">${S.map(s=>LXERA[s.era]).join(" · ")}</div>
-  <div class="lxbtns"><button data-vg="${key}">⇄ Mit einem anderen Land vergleichen</button></div>
+  <div class="lxbtns"><button data-vg="${key}"> Mit einem anderen Land vergleichen</button></div>
   ${S.map(sec).join("")}
-  ${ppl.length?`<h4>Personen aus diesem Land (${ppl.length})</h4><div class="lxev">${ppl.map(x=>`<button data-p="${esc(x.n)}">👤 ${esc(x.n)}</button>`).join("")}</div>`:""}
-  ${waf.length?`<h4>Waffen aus diesem Land (${waf.length})</h4><div class="lxev">${waf.map(x=>`<button data-w="${esc(x.n)}">🛡 ${esc(x.n)}</button>`).join("")}</div>`:""}
-  ${(()=>{const V=BV.filter(b=>b.l.includes(key)).sort((a,b)=>a.d.localeCompare(b.d));return V.length?`<h4>Bündnisse und Verträge (${V.length})</h4><div class="lxev lnbv">${V.map(b=>`<button data-bvg="${b.id}">${BVART[b.art][1]} <b>${b.d.slice(0,4)}</b> ${esc(b.n)}</button>`).join("")}</div><div class="lxbtns"><button data-bvl="${key}">🤝 Im Verträge-Tab filtern</button></div>`:""})()}
+  ${ppl.length?`<h4>Personen aus diesem Land (${ppl.length})</h4><div class="lxev">${ppl.map(x=>`<button data-p="${esc(x.n)}"> ${esc(x.n)}</button>`).join("")}</div>`:""}
+  ${waf.length?`<h4>Waffen aus diesem Land (${waf.length})</h4><div class="lxev">${waf.map(x=>`<button data-w="${esc(x.n)}"> ${esc(x.n)}</button>`).join("")}</div>`:""}
+  ${(()=>{const V=BV.filter(b=>b.l.includes(key)).sort((a,b)=>a.d.localeCompare(b.d));return V.length?`<h4>Bündnisse und Verträge (${V.length})</h4><div class="lxev lnbv">${V.map(b=>`<button data-bvg="${b.id}">${BVART[b.art][1]} <b>${b.d.slice(0,4)}</b> ${esc(b.n)}</button>`).join("")}</div><div class="lxbtns"><button data-bvl="${key}"> Im Verträge-Tab filtern</button></div>`:""})()}
   <div class="lxnav">${prev?`<button data-n="${prev}">‹ ${esc(nm(prev))}</button>`:"<span></span>"}${next?`<button data-n="${next}">${esc(nm(next))} ›</button>`:"<span></span>"}</div>
   <p class="lxnote">Kampfkraft-Sterne und Zahlen sind grobe Einschätzungen für den Vergleich der Länder untereinander.</p></div>`;
   h.scrollTop=0;lxWireBack(h);h.querySelector(".lxback").onclick=lnList;h.querySelector(".lxx").onclick=lxClose;
@@ -2700,9 +2706,9 @@ function keList(){LX.cur=null;const F=LX.K,w=F.w,R=keRows(),[a,b]=KE[w].dom,used
   let ax="";for(let y=+a.slice(0,4)+1;y<=+b.slice(0,4);y++)ax+=`<span style="left:${kePct(w,y+"-01-01")}%">${y}</span>`;
   const rows=R.map(([k,S])=>{const sel=F.sel===k;return `<div class="kerow${sel?" on":""}" data-k="${k}"><button class="kebtn" data-k="${k}" aria-expanded="${sel}"><span class="kenm">${esc(keName(w,k))}</span><span class="ketr">${S.map(g=>`<i style="left:${kePct(w,g[0])}%;width:${Math.max(.6,kePct(w,g[1])-kePct(w,g[0]))}%;background:${KESIDE[g[2]][1]}" title="${esc(fmtDate(g[0]))} bis ${esc(fmtDate(g[1]))}: ${esc(KESIDE[g[2]][0])}"></i>`).join("")}</span></button>
     ${sel?`<div class="kedet">${S.map(g=>`<p><i class="kesw" style="background:${KESIDE[g[2]][1]}"></i><b>${esc(fmtDate(g[0]))} bis ${esc(fmtDate(g[1]))}</b> · ${esc(KESIDE[g[2]][0])}<br>${esc(g[3])}.<br><small>Ende: ${esc(g[4])}</small></p>`).join("")}
-      <div class="lxbtns"><button data-kmap="${k}" data-d="${S[0][0]}">🌍 Auf der Karte (${esc(fmtDate(S[0][0]))})</button>${D.laender.countries[k]?`<button data-kln="${k}">🏳 Im Länder-Lexikon</button>`:""}</div></div>`:""}</div>`}).join("");
+      <div class="lxbtns"><button data-kmap="${k}" data-d="${S[0][0]}"> Auf der Karte (${esc(fmtDate(S[0][0]))})</button>${D.laender.countries[k]?`<button data-kln="${k}"> Im Länder-Lexikon</button>`:""}</div></div>`:""}</div>`}).join("");
   const ch=keChron(w);let yr="",cl="";for(const e of ch){const y=e.d.slice(0,4);if(y!==yr){yr=y;cl+=`<div class="lxera">${y}</div>`}cl+=`<button class="kech" data-k="${e.k}"><i class="kesw" style="background:${KESIDE[e.s][1]}"></i><b>${esc(fmtDate(e.d))}</b> · ${esc(keName(w,e.k))}: ${esc(e.t)}</button>`}
-  $("lex").innerHTML=`<div class="lxh"><h2>📖 Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}
+  $("lex").innerHTML=`<div class="lxh"><h2> Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}
   <div class="lxf"><select id="kew" aria-label="Krieg"><option value="ww1"${w==="ww1"?" selected":""}>Erster Weltkrieg</option><option value="ww2"${w==="ww2"?" selected":""}>Zweiter Weltkrieg</option></select>
   <select id="kesort" aria-label="Sortierung"><option value="date"${F.sort==="date"?" selected":""}>Nach Eintritt</option><option value="side"${F.sort==="side"?" selected":""}>Nach Seite</option><option value="lang"${F.sort==="lang"?" selected":""}>Am längsten im Krieg</option></select></div>
   <p class="lxn">${R.length} Länder. Jeder Balken zeigt, wann ein Land im Krieg war und auf welcher Seite. Tippe auf ein Land für Einzelheiten.</p>
@@ -2730,11 +2736,11 @@ function nbgList(){LX.cur=null;const F=LX.N||(LX.N={f:"alle",sel:null});const fl
   const L=NBG.filter(fl[F.f]),cell=(x,p)=>{if(!x[2].includes(p))return`<span class="nbc nbn" title="nicht angeklagt">–</span>`;if(x[4]==="kein")return`<span class="nbc nbn" title="nicht verhandelt">·</span>`;
     const s=x[3].includes(p);return`<span class="nbc" style="background:${s?NBGC.S:NBGC.F}" title="${s?"schuldig":"nicht schuldig"}">${s?"S":"N"}</span>`};
   const rows=L.map(x=>{const sel=F.sel===x[0],P=lkPerson(x[0]);return`<div class="bvrow${sel?" on":""}"><button class="nbbtn" data-n="${esc(x[0])}" aria-expanded="${sel}"><span class="nbname"><b>${esc(x[0])}</b><small>${esc(NBGS[x[4]])}</small></span><span class="nbcs">${["1","2","3","4"].map(p=>cell(x,p)).join("")}</span></button>`+
-    (sel?`<div class="bvdet"><p><b>Amt:</b> ${esc(x[1])}</p><p><b>Urteil:</b> ${esc(NBGS[x[4]])}. ${esc(nbgSum(x))}.</p>${x[5]?`<p>${esc(x[5])}</p>`:""}${P?`<div class="lxbtns"><button data-p="${esc(P.n)}">📖 ${esc(P.n)} im Personen-Lexikon</button></div>`:""}</div>`:"")+`</div>`}).join("");
+    (sel?`<div class="bvdet"><p><b>Amt:</b> ${esc(x[1])}</p><p><b>Urteil:</b> ${esc(NBGS[x[4]])}. ${esc(nbgSum(x))}.</p>${x[5]?`<p>${esc(x[5])}</p>`:""}${P?`<div class="lxbtns"><button data-p="${esc(P.n)}"> ${esc(P.n)} im Personen-Lexikon</button></div>`:""}</div>`:"")+`</div>`}).join("");
   const opt=(v,t)=>`<option value="${v}"${F.f===v?" selected":""}>${t}</option>`;
-  $("lex").innerHTML=`<div class="lxh"><h2>📖 Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}
+  $("lex").innerHTML=`<div class="lxh"><h2> Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}
   <div class="nbintro"><p>Vom <b>20. November 1945</b> bis zum <b>1. Oktober 1946</b> verhandelte das Internationale Militärtribunal im Justizpalast Nürnberg gegen 24 führende Vertreter des NS-Staates und gegen sechs Organisationen. Richter und Ankläger stellten die USA, Großbritannien, Frankreich und die Sowjetunion. Zwölf Angeklagte wurden zum Tode verurteilt, sieben zu Haftstrafen und drei freigesprochen. Die Todesurteile wurden am 16. Oktober 1946 vollstreckt.</p>
-  <div class="lxbtns"><button id="nbmap">🌍 Prozessbeginn auf der Karte</button><button id="nbbv">🤝 Londoner Statut</button></div></div>
+  <div class="lxbtns"><button id="nbmap"> Prozessbeginn auf der Karte</button><button id="nbbv"> Londoner Statut</button></div></div>
   <div class="nbleg">${NBGP.map(p=>`<span><b>${p[0]}</b> ${esc(p[1])}</span>`).join("")}<span><i class="nbc" style="background:${NBGC.S}">S</i> schuldig</span><span><i class="nbc" style="background:${NBGC.F}">N</i> nicht schuldig</span><span><i class="nbc nbn">–</i> nicht angeklagt</span></div>
   <div class="lxf"><select id="nbf" aria-label="Urteil">${opt("alle","Alle 24 Angeklagten")}${opt("tod","Todesurteile")}${opt("haft","Haftstrafen")}${opt("frei","Freisprüche und kein Urteil")}</select></div>
   <div class="bv nb"><div class="nbhead"><span>Angeklagter und Strafe</span><span class="nbcs">${["1","2","3","4"].map(p=>`<span class="nbc nbh">${p}</span>`).join("")}</span></div>${rows}</div>
@@ -2749,7 +2755,7 @@ function nbgList(){LX.cur=null;const F=LX.N||(LX.N={f:"alle",sel:null});const fl
 // ---- Bündnisse und Verträge (Lexikon-Tab "bv")
 // BV: {id,n,d,art,ort:[lon,lat],p:"Ortsname",l:[Länder],t:Text,f:Folgen,ev?:Ereignis-id,bis?}
 // art: bu Bündnis, pa Pakt/Abkommen, ko Konferenz, fr Friedensvertrag, ws Waffenstillstand/Kapitulation
-const BVART={bu:["Bündnis","🤝"],pa:["Pakt und Abkommen","📜"],ko:["Konferenz","🏛"],fr:["Friedensvertrag","🕊"],ws:["Waffenstillstand und Kapitulation","🏳"]};
+const BVART={bu:["Bündnis",""],pa:["Pakt und Abkommen",""],ko:["Konferenz",""],fr:["Friedensvertrag",""],ws:["Waffenstillstand und Kapitulation",""]};
 const BVERA=[["v2","Siebenjähriger Krieg und Unabhängigkeit der USA 1750–1788","0000","1789-01-01"],["v3","Revolution und Napoleon 1789–1814","1789-01-01","1815-01-01"],["v4","Zeit der Revolutionen 1815–1849","1815-01-01","1850-01-01"],["v5","Zeit der Einigungskriege 1850–1879","1850-01-01","1880-01-01"],["v8","Zeit der Kolonialreiche 1880–1899","1880-01-01","1900-01-01"],["vor","Vor dem Ersten Weltkrieg 1900–1914","1900-01-01","1914-07-28"],["ww1","Erster Weltkrieg","1914-07-28","1918-11-12"],["iw","Zwischenkriegszeit","1918-11-12","1939-09-01"],["ww2","Zweiter Weltkrieg und 1945","1939-09-01","1946-01-01"],["kk","Nach dem Krieg 1946–1950","1946-01-01","1951-01-01"],["k7","Kalter Krieg 1951–1970","1951-01-01","1971-01-01"],["k8","Kalter Krieg 1971–1990","1971-01-01","1991-01-01"],["k9","Umbruch und neue Kriege 1991–2000","1991-01-01","2001-01-01"],["ka","21. Jahrhundert 2001 bis heute","2001-01-01","9999"]];
 const BV=[];
 const BVEV={9818:"jpgb",9833:"entente",9850:"entente",9875:"bukarest13",};
@@ -2787,7 +2793,7 @@ function bvMap(id){const b=BV.find(x=>x.id===id);if(!b)return;lxClose();if(Q.on)
   const d0=D.snapshots?D.snapshots[0].date:"1914-07-01",G=BVG[id],dd=G?G.sd:b.d;BVHL=G?bvgFeats(id):null;show(idxOf(dd<d0?d0:dd));
   if(G){const c=d3.geoCentroid({type:"GeometryCollection",geometries:BVHL});const bb=d3.geoBounds({type:"GeometryCollection",geometries:BVHL}),k1=Math.max(k,b.v0&&bb[1][0]-bb[0][0]<14&&bb[1][1]-bb[0][1]<14?5:2.5);fly([-c[0],-c[1]+(b.v0?20/k1:0)],k1,()=>bvPop(b))}else fly([-b.ort[0],-b.ort[1]],Math.max(k,2.5),()=>bvPop(b))}
 function bvPop(b){popEv={lon:b.ort[0],lat:b.ort[1]};if(b.v0&&BVG[b.id]){const c=d3.geoCentroid({type:"GeometryCollection",geometries:bvgFeats(b.id)});popEv={lon:c[0],lat:c[1],unten:1}}const A=BVART[b.art];
-  pop.innerHTML=`<button class="x" aria-label="Schließen">×</button><h3>${A[1]} ${esc(b.n)}</h3><div class="m">${esc(fmtDate(b.d))}${b.bis?" bis "+esc(fmtDate(b.bis)):""} · ${esc(b.p)}<br>${esc(A[0])}</div>${esc(BVHL&&BVG[b.id]?b.t.split(/(?<=[a-zäöüß)“]\.)\s+(?=[A-ZÄÖÜ])/)[0]:b.t)}${BVHL&&BVG[b.id]?`<p class="ci bvgl">${esc(bvgText(b))}</p>`:""}<div class="plk"><b>📖 Im Lexikon:</b><button data-bv="${b.id}">🤝 ${esc(b.n)}</button></div>`;
+  pop.innerHTML=`<button class="x" aria-label="Schließen">×</button><h3>${A[1]} ${esc(b.n)}</h3><div class="m">${esc(fmtDate(b.d))}${b.bis?" bis "+esc(fmtDate(b.bis)):""} · ${esc(b.p)}<br>${esc(A[0])}</div>${esc(BVHL&&BVG[b.id]?b.t.split(/(?<=[a-zäöüß)“]\.)\s+(?=[A-ZÄÖÜ])/)[0]:b.t)}${BVHL&&BVG[b.id]?`<p class="ci bvgl">${esc(bvgText(b))}</p>`:""}<div class="plk"><b> Im Lexikon:</b><button data-bv="${b.id}"> ${esc(b.n)}</button></div>`;
   pop.querySelector("button[data-bv]").onclick=ev=>{ev.stopPropagation();bvGo(b.id)};
   pop.querySelector(".x").addEventListener("click",closePop);pop.hidden=false;placePop()}
 function bvGo(id){LX.V.zl=false;LX.V.sel=id;LX.V.jump=true;LX.V.era="alle";LX.V.art="alle";LX.V.land="alle";LX.V.q="";LX.mode="bv";LX.scroll=0;lxOpen()}
@@ -2803,9 +2809,9 @@ function bvList(){if(LX.V.zl)return zlList();LX.cur=null;const F=LX.V,L=bvFilt()
   let rows="",yr="";for(const b of L){const y=b.d.slice(0,4);if(y!==yr){yr=y;rows+=`<div class="lxera">${y}</div>`}const A=BVART[b.art],sel=F.sel===b.id;
     rows+=`<div class="bvrow${sel?" on":""}"><button class="bvbtn" data-id="${b.id}" aria-expanded="${sel}"><span class="bvic" aria-hidden="true">${A[1]}</span><span><b>${esc(b.n)}</b><br><small>${esc(fmtDate(b.d))} · ${esc(b.p)} · ${esc(A[0])}</small></span></button>`+
     (sel?`<div class="bvdet"><p>${esc(b.t)}</p><p><b>Folgen:</b> ${esc(b.f)}</p>${b.bis?`<p><small>${b.art==="ko"?"Dauerte":"Gültig"} bis ${esc(fmtDate(b.bis))}</small></p>`:""}<p class="bvl"><b>Beteiligt:</b> ${b.l.filter(k=>!(b.nb||[]).includes(k)).map(k=>D.laender.countries[k]?`<button data-bln="${k}">${esc(bvName(b,k))}</button>`:esc(bvName(b,k))).join(" ")}</p>${b.nb?`<p class="bvl"><b>Betroffen, aber nicht dabei:</b> ${b.nb.map(k=>D.laender.countries[k]?`<button data-bln="${k}">${esc(bvName(b,k))}</button>`:esc(bvName(b,k))).join(" ")}</p>`:""}
-      ${BVG[b.id]?`<p><small>🟧 Auf der Karte werden die Gebietsänderungen hervorgehoben.</small></p>`:""}<div class="lxbtns">${b.id==="londonstatut"?`<button data-nbg="1">⚖ Angeklagte und Urteile</button>`:""}<button data-bmap="${b.id}">🌍 Auf der Karte (${esc(fmtDate(BVG[b.id]?BVG[b.id].sd:b.d<"1880-01-01"?"1880-01-01":b.d))})</button></div></div>`:"")+`</div>`}
+      ${BVG[b.id]?`<p><small>🟧 Auf der Karte werden die Gebietsänderungen hervorgehoben.</small></p>`:""}<div class="lxbtns">${b.id==="londonstatut"?`<button data-nbg="1"> Angeklagte und Urteile</button>`:""}<button data-bmap="${b.id}"> Auf der Karte (${esc(fmtDate(BVG[b.id]?BVG[b.id].sd:b.d<"1880-01-01"?"1880-01-01":b.d))})</button></div></div>`:"")+`</div>`}
   const opt=(v,t,c)=>`<option value="${v}"${c===v?" selected":""}>${esc(t)}</option>`;
-  $("lex").innerHTML=`<div class="lxh"><h2>📖 Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}${zlSwitch(false)}
+  $("lex").innerHTML=`<div class="lxh"><h2> Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}${zlSwitch(false)}
   <div class="lxf"><input id="bvq" type="search" placeholder="Suchen, z. B. Versailles" value="${esc(F.q||"")}" aria-label="Suchen">
   <select id="bvera" aria-label="Zeit">${opt("alle","Alle Zeiten",F.era)}${BVERA.map(e=>opt(e[0],e[1],F.era)).join("")}</select>
   <select id="bvart" aria-label="Art">${opt("alle","Alle Arten",F.art)}${Object.entries(BVART).map(([a,v])=>opt(a,v[1]+" "+v[0],F.art)).join("")}</select>
@@ -2826,7 +2832,7 @@ function bvList(){if(LX.V.zl)return zlList();LX.cur=null;const F=LX.V,L=bvFilt()
 const ZLT=[];
 const ZLJ=2026; // last year of the axis
 const ZLA=dayN("1750-01-01"),ZLE=dayN((ZLJ+1)+"-01-01"),ZLT10=d3.range(1750,ZLJ+1,10),zlX=d=>Math.max(0,Math.min(100,(dayN(d)-ZLA)/(ZLE-ZLA)*100));
-function zlSwitch(on){return`<div class="zlsw" role="group" aria-label="Ansicht"><button data-zl="0" aria-pressed="${!on}">☰ Liste</button><button data-zl="1" aria-pressed="${on}">▬ Zeitleiste der Bündnisse</button></div>`}
+function zlSwitch(on){return`<div class="zlsw" role="group" aria-label="Ansicht"><button data-zl="0" aria-pressed="${!on}"> Liste</button><button data-zl="1" aria-pressed="${on}"> Zeitleiste der Bündnisse</button></div>`}
 function zlWire(h){h.querySelectorAll("button[data-zl]").forEach(b=>b.onclick=()=>{LX.V.zl=b.dataset.zl==="1";LX.V.jump=false;bvList();h.scrollTop=0})}
 function zlList(){LX.cur=null;const F=LX.V,B=Object.fromEntries(BV.map(b=>[b.id,b])),C=D.laender.countries;
   const R=ZLT.map((z,i)=>({i,b:B[z[0]],n:z[1]||B[z[0]].n,a:z[2],e:z[3]&&dayN(z[3])<ZLE?z[3]:null,art:z[4],x:z[5],l:z[6]||B[z[0]].l,g:z[7]})),L=R.filter(r=>F.land==="alle"||r.l.includes(F.land));
@@ -2837,8 +2843,8 @@ function zlList(){LX.cur=null;const F=LX.V,B=Object.fromEntries(BV.map(b=>[b.id,
   war=[["1914-07-28","1918-11-11"],["1939-09-01","1945-09-02"]].map(w=>`<b style="left:${zlX(w[0])}%;width:${zlX(w[1])-zlX(w[0])}%"></b>`).join("");
   const rows=L.map(r=>{const s=F.zs===r.i,l=zlX(r.a),w=(r.e?zlX(r.e):100)-l,yr=r.e?y(r.a)===y(r.e)?y(r.a):`${y(r.a)} bis ${y(r.e)}`:`ab ${y(r.a)}`;
     return`<div class="zlrow${s?" on":""}"><button class="zlbtn" data-i="${r.i}" aria-expanded="${s}"><span class="zlt"><b>${esc(r.n)}</b> <small>${yr}</small></span><span class="zltr" aria-hidden="true">${war}${grid}<em class="${r.art}${r.a<"1750"?" vl":""}${r.e?"":" nr"}" style="left:${l}%;width:max(4px,${w}%)"></em><u style="left:${nx}%"></u></span></button>`+
-    (s?`<div class="bvdet"><p>${r.e?`${esc(fmtDate(r.a))} bis ${esc(r.g||fmtDate(r.e))}`:`Seit dem ${esc(fmtDate(r.a))}, über ${ZLJ} hinaus`}. ${esc(r.x)}</p><p class="bvl"><b>Beteiligt:</b> ${r.l.map(k=>C[k]?`<button data-bln="${k}">${esc(bvName(r.b,k))}</button>`:esc(bvName(r.b,k))).join(" ")}</p><div class="lxbtns"><button data-zg="${r.b.id}">📖 Zum Eintrag</button><button data-bmap="${r.b.id}">🌍 Auf der Karte</button></div></div>`:"")+`</div>`}).join("");
-  const h=$("lex");h.innerHTML=`<div class="lxh"><h2>📖 Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}${zlSwitch(true)}
+    (s?`<div class="bvdet"><p>${r.e?`${esc(fmtDate(r.a))} bis ${esc(r.g||fmtDate(r.e))}`:`Seit dem ${esc(fmtDate(r.a))}, über ${ZLJ} hinaus`}. ${esc(r.x)}</p><p class="bvl"><b>Beteiligt:</b> ${r.l.map(k=>C[k]?`<button data-bln="${k}">${esc(bvName(r.b,k))}</button>`:esc(bvName(r.b,k))).join(" ")}</p><div class="lxbtns"><button data-zg="${r.b.id}"> Zum Eintrag</button><button data-bmap="${r.b.id}"> Auf der Karte</button></div></div>`:"")+`</div>`}).join("");
+  const h=$("lex");h.innerHTML=`<div class="lxh"><h2> Lexikon</h2><button class="lxx" aria-label="Lexikon schließen">×</button></div>${lxTabs()}${zlSwitch(true)}
   <div class="lxf"><select id="zlland" aria-label="Land"><option value="alle">Alle Länder</option>${lands.map(([k,n])=>`<option value="${k}"${F.land===k?" selected":""}>${esc(n)}</option>`).join("")}</select></div>
   <p class="lxn">${L.length} von ${R.length} Bündnissen und Pakten. Tippe auf einen Balken für Einzelheiten.</p>
   <p class="zlleg"><span><em class="b"></em>Bündnis</span><span><em class="n"></em>Nichtangriff oder Garantie</span><span><em class="w"></em>Weltkrieg</span><span><em class="k"></em>Datum der Karte (${esc(fmtDate(now))})</span></p>
@@ -2867,7 +2873,7 @@ function lnCmp(){LX.cur=null;const S=LNCMP,w=S.w,dom=LNDOM[w],sel=S[w].filter(k=
   const years=[];for(let y=+dom[0].slice(0,4);y<=+dom[1].slice(0,4);y++){const d=y+"-07-01";if(d>=dom[0]&&d<=dom[1])years.push(d)}
   const tab=`<table class="lxt lncmpt"><thead><tr><th>Jahr</th>${sel.map((k,i)=>`<th><i class="kesw" style="background:${LNCOL[i]}"></i>${esc(lnCmpName(k,w))}</th>`).join("")}</tr></thead><tbody>${years.map(d=>`<tr><th>${d.slice(0,4)}</th>${sel.map(k=>{const e=lnAt(lnKr(k,w),d);return `<td>${e?`${e.stars} ★`:"–"}</td>`}).join("")}</tr>`).join("")}</tbody></table>`;
   $("lex").innerHTML=`<div class="lxd land"><div class="lxh"><button class="lxback">‹ Zur Übersicht</button><span style="flex:1"></span><button class="lxx" aria-label="Lexikon schließen">×</button></div>
-  <h3>📊 Kampfkraft vergleichen</h3>
+  <h3> Kampfkraft vergleichen</h3>
   <div class="lxf"><select id="lncw" aria-label="Krieg"><option value="ww1"${w==="ww1"?" selected":""}>Erster Weltkrieg</option><option value="ww2"${w==="ww2"?" selected":""}>Zweiter Weltkrieg</option></select></div>
   <p class="lxn">Wähle bis zu vier Länder (${sel.length} von 4 gewählt). Tippe ein gewähltes Land noch einmal an, um es zu entfernen.</p>
   <div class="lncc">${cand.map(k=>{const i=sel.indexOf(k);return `<button data-c="${k}" aria-pressed="${i>=0}" class="${i>=0?"on":""}"${i>=0?` style="border-color:${LNCOL[i]};box-shadow:inset 0 0 0 1px ${LNCOL[i]}"`:""}>${i>=0?`<i class="kesw" style="background:${LNCOL[i]}"></i>`:""}${esc(lnCmpName(k,w))}</button>`}).join("")}</div>
@@ -2890,7 +2896,7 @@ function keHint(d){const prev=keLast;keLast=d;const box=$("kebox");if(!box)retur
   if(!keOn||!prev||d<=prev||(keT(d)-keT(prev))>100*864e5||document.body.classList.contains("quizon"))return;
   const ev=keEvents().filter(e=>e.d>prev&&e.d<=d);if(!ev.length)return;
   const more=ev.length>4?`<div class="kemore">… und ${ev.length-4} weitere (siehe Lexikon › Kriegseintritte)</div>`:"";
-  box.innerHTML=`<button class="kex" aria-label="Hinweis schließen">×</button><div class="keh">📅 Kriegseintritte</div>${ev.slice(0,4).map((e,j)=>`<button class="keit" data-j="${j}"><i class="kesw" style="background:${KESIDE[e.s][1]}"></i><b>${esc(fmtDate(e.d))} · ${esc(keName(e.w,e.k))}:</b> ${esc(e.t)}${e.end?"":` <span class="kesd">(${esc(KESIDE[e.s][0])})</span>`}</button>`).join("")}${more}`;
+  box.innerHTML=`<button class="kex" aria-label="Hinweis schließen">×</button><div class="keh"> Kriegseintritte</div>${ev.slice(0,4).map((e,j)=>`<button class="keit" data-j="${j}"><i class="kesw" style="background:${KESIDE[e.s][1]}"></i><b>${esc(fmtDate(e.d))} · ${esc(keName(e.w,e.k))}:</b> ${esc(e.t)}${e.end?"":` <span class="kesd">(${esc(KESIDE[e.s][0])})</span>`}</button>`).join("")}${more}`;
   box.hidden=false;box.querySelector(".kex").onclick=()=>{box.hidden=true};
   box.querySelectorAll(".keit").forEach(b=>b.onclick=()=>{const e=ev[+b.dataset.j],f=lnFeat(e.k,snapFor(cur).date);if(!f)return;if(timer)togglePlay();const c=d3.geoCentroid(f.g);fly([-c[0],-c[1]],Math.max(k,2.5),()=>{popEv={lon:c[0],lat:c[1]};openCountry(f,c)})});
   clearTimeout(keTimer);keTimer=setTimeout(()=>{box.hidden=true},timer?Math.max(5000,ev.length*2500):9000)}
@@ -2902,7 +2908,7 @@ function bvHint(d){const prev=bvLast;bvLast=d;const box=$("bvbox");if(!box)retur
   const ev=BV.filter(b=>b.d>prev&&b.d<=d).sort((a,b)=>a.d<b.d?-1:1);if(!ev.length)return;
   const s1=b=>{const s=b.t.split(/(?<=[a-zäöüß)“]\.)\s+(?=[A-ZÄÖÜ])/)[0];return s.length>140?s.slice(0,137).replace(/\s+\S*$/,"")+" …":s};
   const more=ev.length>3?`<div class="kemore">… und ${ev.length-3} weitere (siehe Lexikon › Verträge)</div>`:"";
-  box.innerHTML=`<button class="kex" aria-label="Hinweis schließen">×</button><div class="keh">🤝 Verträge und Konferenzen</div>${ev.slice(0,3).map((b,j)=>`<button class="keit" data-j="${j}"><span class="bvic">${BVART[b.art][1]}</span><b>${esc(fmtDate(b.d))} · ${esc(qVN(b))}</b><span class="bvsub">${esc(s1(b))}</span></button>`).join("")}${more}`;
+  box.innerHTML=`<button class="kex" aria-label="Hinweis schließen">×</button><div class="keh"> Verträge und Konferenzen</div>${ev.slice(0,3).map((b,j)=>`<button class="keit" data-j="${j}"><span class="bvic">${BVART[b.art][1]}</span><b>${esc(fmtDate(b.d))} · ${esc(qVN(b))}</b><span class="bvsub">${esc(s1(b))}</span></button>`).join("")}${more}`;
   box.hidden=false;box.querySelector(".kex").onclick=()=>{box.hidden=true};
   box.querySelectorAll(".keit").forEach(x=>x.onclick=()=>{const b=ev[+x.dataset.j];if(timer)togglePlay();box.hidden=true;bvGo(b.id)});
   clearTimeout(bvTimer);bvTimer=setTimeout(()=>{box.hidden=true},timer?Math.max(6000,ev.length*3500):10000)}
@@ -2922,9 +2928,9 @@ function lnVerl(){LX.cur=null;const F=LNV,w=F.w,abs=F.m==="abs";
   const R=VERL[w].map(([k,m,c,p])=>({k,m,c,p,t:m+c,q:(m+c)/p*100})).sort((a,b)=>abs?b.t-a.t:b.q-a.q),mx=Math.max(...R.map(r=>abs?r.t:r.q));
   const rows=R.map(r=>{const W=v=>(v/mx*72).toFixed(2),wm=abs?r.m:r.m/r.p*100,wc=abs?r.c:r.c/r.p*100,sel=F.sel===r.k;
     return `<div class="kerow${sel?" on":""}"><button class="kebtn vbtn" data-k="${r.k}" aria-expanded="${sel}"><span class="kenm">${esc(keName(w,r.k))}</span><span class="vtr"><i style="width:${W(wm)}%;background:${VCOL[0]}"></i>${wc>0?`<i style="width:${W(wc)}%;background:${VCOL[1]}"></i>`:""}<b>${abs?vFmt(r.t):vPct(r.q)}</b></span></button>
-    ${sel?`<div class="kedet"><p><i class="kesw" style="background:${VCOL[0]}"></i>Soldaten: <b>${vFmt(r.m)}</b><br><i class="kesw" style="background:${VCOL[1]}"></i>Zivilisten: <b>${vFmt(r.c)}</b><br>Zusammen: <b>${vFmt(r.t)}</b> von etwa ${vFmt(r.p)} Einwohnern, also <b>${vPct(r.q)}</b> der Bevölkerung.</p>${D.laender.countries[r.k]?`<div class="lxbtns"><button data-vln="${r.k}">🏳 Im Länder-Lexikon</button></div>`:""}</div>`:""}</div>`}).join("");
+    ${sel?`<div class="kedet"><p><i class="kesw" style="background:${VCOL[0]}"></i>Soldaten: <b>${vFmt(r.m)}</b><br><i class="kesw" style="background:${VCOL[1]}"></i>Zivilisten: <b>${vFmt(r.c)}</b><br>Zusammen: <b>${vFmt(r.t)}</b> von etwa ${vFmt(r.p)} Einwohnern, also <b>${vPct(r.q)}</b> der Bevölkerung.</p>${D.laender.countries[r.k]?`<div class="lxbtns"><button data-vln="${r.k}"> Im Länder-Lexikon</button></div>`:""}</div>`:""}</div>`}).join("");
   $("lex").innerHTML=`<div class="lxd land"><div class="lxh"><button class="lxback">‹ Zur Übersicht</button><span style="flex:1"></span><button class="lxx" aria-label="Lexikon schließen">×</button></div>
-  <h3>🕯 Verluste vergleichen</h3>
+  <h3> Verluste vergleichen</h3>
   <div class="lxf"><select id="vw" aria-label="Krieg"><option value="ww1"${w==="ww1"?" selected":""}>Erster Weltkrieg</option><option value="ww2"${w==="ww2"?" selected":""}>Zweiter Weltkrieg</option></select>
   <select id="vm" aria-label="Darstellung"><option value="abs"${abs?" selected":""}>Anzahl der Toten</option><option value="rel"${abs?"":" selected"}>Anteil an der Bevölkerung</option></select></div>
   <div class="kelg"><span><i class="kesw" style="background:${VCOL[0]}"></i>Soldaten</span><span><i class="kesw" style="background:${VCOL[1]}"></i>Zivilisten</span></div>
@@ -2969,10 +2975,10 @@ function openPop(e){
   if(pf.length)pop.querySelector(".m").insertAdjacentHTML("afterend",`<div class="pimgs">${pf.map(n=>`<figure><img src="${QIMG.d[n].src}" alt="${esc(n)}" data-pn="${esc(n)}"><button data-lx="${esc(n)}" title="Im Lexikon öffnen">${esc(n)}</button></figure>`).join("")}</div>`),pop.insertAdjacentHTML("beforeend",pCred(pf));
   else pLater(()=>{if(popEv&&popEv.lon===e.lon&&popEv.lat===e.lat)openPop(e)});
   const an=animFor(e);
-  if(an){pop.insertAdjacentHTML("beforeend",`<br><button class="opanim">▶ Animation ansehen</button>`);pop.querySelector(".opanim").addEventListener("click",()=>openAnim(an))}
+  if(an){pop.insertAdjacentHTML("beforeend",`<br><button class="opanim"> Animation ansehen</button>`);pop.querySelector(".opanim").addEventListener("click",()=>openAnim(an))}
   const lk=lkFind(e),bt=isBattle(e)&&e.lat!=null;
-  const bvk=BVEV[e.id],bvb=bvk?`<button data-bvg="${bvk}">🤝 ${esc(BV.find(x=>x.id===bvk).n)}</button>`:"";
-  if(lk.length||bt||bvk){pop.insertAdjacentHTML("beforeend",`<div class="plk"><b>📖 Im Lexikon:</b>${bvb}${bt?`<button data-lb="1">⚔ Steckbrief der Schlacht</button>`:""}${lk.map(z=>`<button data-lk="${z[1]}" data-n="${esc(z[2])}">${z[1]==="per"?"👤":"🛡"} ${esc(z[2])}</button>`).join("")}</div>`)}
+  const bvk=BVEV[e.id],bvb=bvk?`<button data-bvg="${bvk}"> ${esc(BV.find(x=>x.id===bvk).n)}</button>`:"";
+  if(lk.length||bt||bvk){pop.insertAdjacentHTML("beforeend",`<div class="plk"><b> Im Lexikon:</b>${bvb}${bt?`<button data-lb="1"> Steckbrief der Schlacht</button>`:""}${lk.map(z=>`<button data-lk="${z[1]}" data-n="${esc(z[2])}">${z[1]==="per"?"":""} ${esc(z[2])}</button>`).join("")}</div>`)}
   const back=()=>{show(idxOf(e.date));openPop(e)};
   pop.querySelectorAll(".plk button").forEach(b=>b.onclick=ev=>{ev.stopPropagation();if(b.dataset.bvg)bvGo(b.dataset.bvg);else if(b.dataset.lb)lxGo("btl",e.id,back);else lxGo(b.dataset.lk,b.dataset.n,back)});
   {const pc=pop.querySelector(".pcred");if(pc)pop.appendChild(pc)}
@@ -2993,15 +2999,15 @@ function openCountry(f,ll){
   if(!key&&L.colony[f.n]){key=L.colony[f.n];owner=era(L.countries[key]);if(!owner&&date>="1951-01-01"&&L.countries[key]){const c=L.countries[key];owner={name:key==="us"?"USA":(date>="1971"&&c.k70&&c.k70.name)||(c.kk&&c.kk.name)||c.name,kurz:1}}}
   const C=key&&era(L.countries[key]);
   let h=`<button class="x" aria-label="Schließen">×</button><h3>${esc(landTitel(f.n,date))}</h3><div class="m">${date<"1914-07-01"&&f.s==="neutral"?`Stand ${esc(fmtDate(date))}`:`${esc(date>="1991-12-26"&&f.s==="neutral"?"In keinem großen Militärbündnis":date>="1991-12-26"&&f.s==="ostblock"?"Kommunistisch regiert":date>="1951-01-01"&&K70S[f.s]||D.status[f.s].label)} (Stand ${esc(fmtDate(date))})`}</div>`;
-  {const vr=!owner&&vRow(key,date);if(verlOn&&vr)h+=`<p class="ci vpop">🕯 <b>Tote im ${vWar(date)==="ww1"?"Ersten":"Zweiten"} Weltkrieg:</b> ${vFmt(vr.t)} (${vFmt(vr.m)} Soldaten, ${vFmt(vr.c)} Zivilisten), etwa ${vPct(vr.q)} der Bevölkerung</p>`;else if(verlOn&&!owner)h+=`<p class="ci vpop">🕯 Für dieses Land gibt es keine Verlustzahlen.</p>`}
-  {const z=zoneAt(ll,date);if(z)h+=`<p class="ci">🗺 <b>${esc(zLabel(z))}</b>${z.p==="int"?" (von allen vier Mächten gemeinsam verwaltet)":` (besetzt von ${esc(keName("ww2",z.p))})`}</p>`}
+  {const vr=!owner&&vRow(key,date);if(verlOn&&vr)h+=`<p class="ci vpop"> <b>Tote im ${vWar(date)==="ww1"?"Ersten":"Zweiten"} Weltkrieg:</b> ${vFmt(vr.t)} (${vFmt(vr.m)} Soldaten, ${vFmt(vr.c)} Zivilisten), etwa ${vPct(vr.q)} der Bevölkerung</p>`;else if(verlOn&&!owner)h+=`<p class="ci vpop"> Für dieses Land gibt es keine Verlustzahlen.</p>`}
+  {const z=zoneAt(ll,date);if(z)h+=`<p class="ci"> <b>${esc(zLabel(z))}</b>${z.p==="int"?" (von allen vier Mächten gemeinsam verwaltet)":` (besetzt von ${esc(keName("ww2",z.p))})`}</p>`}
   if(owner)h+=`<p class="ci"><b>Gehört zu:</b> ${esc(owner.name)}. ${owner.kurz?"":`Die Angaben unten gelten für ${esc(owner.name)}.`}</p>`;
   if(C&&C.vorS&&!owner&&date<"1815-01-01"&&!(date<"1789-01-01"?K75N:K89N)[f.n]);/* spaetere Texte passen hier nicht, das Laenderblatt der Epoche steht unten */
   else if(date<"1789-01-01"&&K75N[f.n])h+=`<p class="ci">${esc(K75N[f.n])}</p>`;else if(date<"1815-01-01"&&K89N[f.n])h+=`<p class="ci">${esc(K89N[f.n])}</p>`;else if(date<"1850-01-01"&&K15N[f.n])h+=`<p class="ci">${esc(K15N[f.n])}</p>`;else if(date<"1880-01-01"&&K50N[f.n])h+=`<p class="ci">${esc(K50N[f.n])}</p>`;else if(K18N[f.n]&&date<"1900-01-01")h+=`<p class="ci">${esc(K18N[f.n])}</p>`;if(K70N[f.n]&&date>="1951-01-01")h+=`<p class="ci">${esc(K70N[f.n])}</p>`;
   if(C){
     const ls=C.leaders.filter(l=>l.von<=date&&date<l.bis);
     PIMG.tok++;const lp=ls.map(l=>QIMG.d&&QIMG.d[l.name]&&QWER.some(x=>x.n===l.name)?[l.name]:PNO.has(l.name)?[]:pFind(l.name,{people:1,max:2})),anyP=lp.some(a=>a.length);
-    h+=`<div class="ch">Anführer</div><ul class="cl${anyP?" cli":""}">${ls.map((l,i)=>`<li>${lp[i].map(n=>`<img class="pth" src="${QIMG.d[n].src}" alt="${esc(n)}" data-pn="${esc(n)}">`).join("")}<div>${lkPerson(l.name)?`<b class="lkn" data-lk="${esc(lkPerson(l.name).n)}" title="Im Lexikon öffnen">${esc(l.name)} 📖</b>`:`<b>${esc(l.name)}</b>`}<br><span>${esc(l.rolle)}</span></div></li>`).join("")||(date>="1951-01-01"||date<"1939-08-01"?"<li>Das Amt war gerade nicht besetzt oder wechselte.</li>":"<li>keine Angabe</li>")}</ul>${anyP?pCred([...new Set(lp.flat())]):""}`;
+    h+=`<div class="ch">Anführer</div><ul class="cl${anyP?" cli":""}">${ls.map((l,i)=>`<li>${lp[i].map(n=>`<img class="pth" src="${QIMG.d[n].src}" alt="${esc(n)}" data-pn="${esc(n)}">`).join("")}<div>${lkPerson(l.name)?`<b class="lkn" data-lk="${esc(lkPerson(l.name).n)}" title="Im Lexikon öffnen">${esc(l.name)} </b>`:`<b>${esc(l.name)}</b>`}<br><span>${esc(l.rolle)}</span></div></li>`).join("")||(date>="1951-01-01"||date<"1939-08-01"?"<li>Das Amt war gerade nicht besetzt oder wechselte.</li>":"<li>keine Angabe</li>")}</ul>${anyP?pCred([...new Set(lp.flat())]):""}`;
     if(!QIMG.d)pLater(()=>{if(popEv&&popEv.lon===ll[0]&&popEv.lat===ll[1])openCountry(f,ll)});
     h+=`<div class="ch">Staatsform</div><p class="ci">${esc(C.staat)}</p><div class="ch">Ideologie</div><p class="ci">${esc(C.ideo)}</p>`;
     if(C.kkS){h+=`${C.lager?`<div class="ch">${date>="1991-01-01"?"Bündnisse":"Lager im Kalten Krieg"}</div><p class="ci">${esc(C.lager)}</p>`:""}<div class="ch">${date>="2001-01-01"?"Seit 2001":date>="1991-01-01"?"Von 1991 bis 2000":date>="1951-01-01"?"Im Kalten Krieg":"Nach dem Krieg"}</div><p class="ci">${esc(C.info)}</p>`}else if(C.vorS){h+=`<div class="ch">${date<"1789-01-01"?"Von 1750 bis 1788":date<"1815-01-01"?"Von 1789 bis 1814":date<"1850-01-01"?"Von 1815 bis 1849":date<"1880-01-01"?"Von 1850 bis 1879":date<"1900-01-01"?"Von 1880 bis 1899":"Vor dem Ersten Weltkrieg"}</div><p class="ci">${esc(C.info)}</p>`}else if(C.iw){h+=`<div class="ch">In der Zwischenkriegszeit</div><p class="ci">${esc(C.info)}</p>`}else if(C.ww1S){h+=`<div class="ch">Im Ersten Weltkrieg</div><p class="ci">${esc(C.info)}</p>${C.soldaten?`<p class="ci"><b>Soldaten:</b> ${esc(C.soldaten)}<br><b>Gefallene:</b> ${esc(C.tote||"keine genaue Zahl")}</p>`:""}`}else{
@@ -3013,8 +3019,8 @@ function openCountry(f,ll){
   }else if((K18N[f.n]||K50N[f.n]||K15N[f.n]||K89N[f.n]||K75N[f.n])&&date<"1900-01-01")h+="";else if(key&&!owner&&date>="1971-01-01")h+=K70N[f.n]?"":`<p class="ci" style="opacity:.75">Für dieses Gebiet gibt es kein eigenes Länderblatt.</p>`;else if(date>="1951-01-01")h+=K70N[f.n]?"":`<p class="ci" style="opacity:.75">Für dieses Gebiet gibt es kein eigenes Länderblatt.</p>`;else if(key&&date>="1946-01-01")h+=`<p class="ci">Für dieses Land gibt es für die Zeit nach 1945 noch keine ausführlichen Infos.</p>`;else if(key&&date<"1939-08-01")h+=`<p class="ci">Für dieses Land gibt es für diese Zeit noch keine ausführlichen Infos.</p>`;else h+=`<p class="ci">Für dieses Land gibt es noch keine ausführlichen Infos. Es spielte im Krieg nur eine kleine Rolle.</p>`;
   popEv={lon:ll[0],lat:ll[1]};
   pop.innerHTML=h;pop.querySelector(".x").addEventListener("click",closePop);pWire();
-  const cdate=snapFor(cur).date;if(key&&D.laender.countries[key]&&(C||D.laender.countries[key].era!=="vor"&&D.laender.countries[key].era!=="v8"&&D.laender.countries[key].era!=="v5")){pop.insertAdjacentHTML("beforeend",`<div class="plk"><b>📖 Im Lexikon:</b><button data-ln="${key}">🏳 ${esc(D.laender.countries[key].name)}</button></div>`);pop.querySelector("button[data-ln]").onclick=ev=>{ev.stopPropagation();lxGo("land",key,()=>{show(idxOf(cdate));openCountry(f,ll)})}}
-  if(key&&!owner&&typeof vgFinde==="function"){pop.insertAdjacentHTML("beforeend",`<div class="plk"><button data-vg="${key}">⇄ Mit einem anderen Land vergleichen</button></div>`);pop.querySelector("button[data-vg]").onclick=ev=>{ev.stopPropagation();vgOpen(key,()=>{show(idxOf(cdate));openCountry(f,ll)})}}
+  const cdate=snapFor(cur).date;if(key&&D.laender.countries[key]&&(C||D.laender.countries[key].era!=="vor"&&D.laender.countries[key].era!=="v8"&&D.laender.countries[key].era!=="v5")){pop.insertAdjacentHTML("beforeend",`<div class="plk"><b> Im Lexikon:</b><button data-ln="${key}"> ${esc(D.laender.countries[key].name)}</button></div>`);pop.querySelector("button[data-ln]").onclick=ev=>{ev.stopPropagation();lxGo("land",key,()=>{show(idxOf(cdate));openCountry(f,ll)})}}
+  if(key&&!owner&&typeof vgFinde==="function"){pop.insertAdjacentHTML("beforeend",`<div class="plk"><button data-vg="${key}"> Mit einem anderen Land vergleichen</button></div>`);pop.querySelector("button[data-vg]").onclick=ev=>{ev.stopPropagation();vgOpen(key,()=>{show(idxOf(cdate));openCountry(f,ll)})}}
   pop.querySelectorAll("b.lkn").forEach(b=>b.onclick=ev=>{ev.stopPropagation();lxGo("per",b.dataset.lk,()=>{show(idxOf(cdate));openCountry(f,ll)})});
   pop.hidden=false;pop.scrollTop=0;placePop();
 }
@@ -3158,6 +3164,7 @@ function init(data){
   $("past").addEventListener("change",()=>{events();draw()});
   $("fronts").addEventListener("change",()=>draw());
   initAnim();
+  {const lb=$("legbtn"),lp=$("legp"),z=a=>{lp.hidden=!a;lb.setAttribute("aria-expanded",a)};lb.onclick=()=>z(lp.hidden);addEventListener("keydown",e=>{if(e.key==="Escape"&&!lp.hidden)z(false)})}
   $("troops").addEventListener("click",()=>{troopsOn=!troopsOn;$("troops").setAttribute("aria-pressed",troopsOn);$("tlegend").hidden=!troopsOn;legPos();closePop();draw()});
   $("divs").addEventListener("click",()=>{divOn=!divOn;$("divs").setAttribute("aria-pressed",divOn);$("dlegend").hidden=!divOn;legPos();closePop();divs=divOn?divsFor(cur):[];draw()});
   $("base").addEventListener("change",()=>draw());
@@ -3205,7 +3212,7 @@ const TR={on:false,t:null,i:-1,loc:null,q:null};
 function trLoad(){try{return JSON.parse(localStorage.getItem("ww_tour")||"{}")}catch(e){return{}}}
 function trSave(k,i,done){const S=trLoad(),o=S[k]||{};S[k]={...o,i,f:done||o.f?1:0};try{localStorage.setItem("ww_tour",JSON.stringify(S))}catch(e){}}
 function trList(){const h=$("tourl"),S=trLoad();
-  h.innerHTML=`<div class="tlin"><button class="tlx" aria-label="Schließen">×</button><h2 id="tlh">🧭 Geführte Touren</h2><p>Such dir ein Thema aus. Die Karte springt dann von Station zu Station, und du liest dazu einen kurzen Text.</p>
+  h.innerHTML=`<div class="tlin"><button class="tlx" aria-label="Schließen">×</button><h2 id="tlh"> Geführte Touren</h2><p>Such dir ein Thema aus. Die Karte springt dann von Station zu Station, und du liest dazu einen kurzen Text.</p>
     <div class="tlg">${TOUREN.map((t,j)=>{const s=S[t.k],n=t.st.length;return `${t.g?`<h3>${esc(t.g)}</h3>`:""}<button data-t="${j}"><i aria-hidden="true">${t.e}</i><span><b>${esc(t.n)}</b><small>${esc(t.u)} · ${n} Stationen</small>${s&&s.f?`<small class="tlp">✓ Schon gemacht${s.b!=null?` · Quiz: ${s.b} von ${t.f.length}`:""}</small>`:s&&s.i>0?`<small class="tlp">Weiter bei Station ${s.i+1}</small>`:""}</span></button>`}).join("")}</div></div>`;
   h.hidden=false;h.scrollTop=0;document.documentElement.classList.add("stopen");
   h.querySelector(".tlx").onclick=trListClose;
@@ -3227,7 +3234,7 @@ function trGo(i){const t=TR.t,n=t.st.length,h=$("tourc");i=Math.max(-1,Math.min(
   else if(i===n){m="Tour geschafft";k=t.n;x=t.z;TR.loc=null;trRing();trSave(t.k,0,true)}
   else{const s=t.st[i];e=trMap(s);m=`Station ${i+1} von ${n}${e?" · "+esc(fmtRange(e)):""}`;k=s[5];x=s[6];an=e&&animFor(e)||"";trSave(t.k,i)}
   h.innerHTML=`<div class="tcp" style="width:${Math.round((i+1)/(n+1)*100)}%"></div><button class="tcx" aria-label="Tour beenden">×</button><div class="tcm">${m}</div><h3 id="tch" tabindex="-1">${esc(k)}</h3>
-    <div class="tct"><p>${esc(x)}</p>${an?`<button class="tca">▶ Animation ansehen</button>`:""}${e&&e.description?`<details><summary>Mehr dazu</summary>${esc(e.description)}</details>`:""}${i===n?`<button class="tca" id="tra">🧭 Andere Tour</button> <button class="tca" id="trm">🌍 Zur Karte</button> <button class="tca" id="trq">🎯 Großes Quiz zu dieser Zeit</button>`:""}</div>
+    <div class="tct"><p>${esc(x)}</p>${an?`<button class="tca"> Animation ansehen</button>`:""}${e&&e.description?`<details><summary>Mehr dazu</summary>${esc(e.description)}</details>`:""}${i===n?`<button class="tca" id="tra"> Andere Tour</button> <button class="tca" id="trm"> Zur Karte</button> <button class="tca" id="trq"> Großes Quiz zu dieser Zeit</button>`:""}</div>
     <div class="tcb"><button class="tcz" ${i<0?"disabled":""}>‹ Zurück</button><button class="tcn">${i<0?"Los geht’s":i===n?"Quiz zur Tour ›":i===n-1?"Zum Schluss ›":"Weiter ›"}</button></div>`;
   h.querySelector(".tcx").onclick=trEnd;h.querySelector(".tcz").onclick=()=>trGo(i-1);h.querySelector(".tcn").onclick=()=>i===n?tqStart():trGo(i+1);
   if(an)h.querySelector(".tca").onclick=()=>openAnim(an);
@@ -3250,7 +3257,7 @@ function tqAns(j){const h=$("tourc"),q=TR.q,t=TR.t,n=t.f.length,f=t.f[q.i],ok=q.
 function tqEnd(){const h=$("tourc"),q=TR.q,t=TR.t,n=t.f.length,S=trLoad(),o=S[t.k]||{i:0,f:1},alt=o.b;q.w=2;TR.loc=null;trRing();
   o.b=Math.max(alt==null?0:alt,q.ok);S[t.k]=o;try{localStorage.setItem("ww_tour",JSON.stringify(S))}catch(e){}
   h.innerHTML=`<div class="tcp" style="width:100%"></div><button class="tcx" aria-label="Quiz beenden">×</button><div class="tcm">${esc(t.n)} · Ergebnis</div><h3 id="tch" tabindex="-1">${q.ok} von ${n} richtig</h3>
-    <div class="tct"><p>${q.ok===n?"Du hast alle Fragen richtig beantwortet.":q.ok*2>n?"Das meiste hast du dir gemerkt.":"Schau dir die Tour ruhig noch einmal an, dann klappt es besser."}${alt!=null&&alt>q.ok?` Dein bestes Ergebnis bleibt ${alt} von ${n}.`:""}</p><button class="tca" id="tqn">🔁 Quiz noch einmal</button> <button class="tca" id="tqt">🧭 Tour noch einmal</button> <button class="tca" id="trm">🌍 Zur Karte</button></div>
+    <div class="tct"><p>${q.ok===n?"Du hast alle Fragen richtig beantwortet.":q.ok*2>n?"Das meiste hast du dir gemerkt.":"Schau dir die Tour ruhig noch einmal an, dann klappt es besser."}${alt!=null&&alt>q.ok?` Dein bestes Ergebnis bleibt ${alt} von ${n}.`:""}</p><button class="tca" id="tqn"> Quiz noch einmal</button> <button class="tca" id="tqt"> Tour noch einmal</button> <button class="tca" id="trm"> Zur Karte</button></div>
     <div class="tcb"><button class="tcn">Andere Tour ›</button></div>`;
   h.querySelector(".tcx").onclick=$("trm").onclick=trEnd;$("tqn").onclick=tqStart;$("tqt").onclick=()=>trGo(-1);h.querySelector(".tcn").onclick=()=>{trEnd();trList()};$("tch").focus({preventScroll:true})}
 function trInit(){const R=document.createElement("div");R.id="tring";R.hidden=true;pop.parentNode.appendChild(R);
@@ -3371,7 +3378,7 @@ function lkWire(){const A=[$("namen"),$("namenm")];for(const c of A){c.checked=l
 const GEBIETE=[];
 // GEBIETE: [Name im Laenderfenster, Merkmal, erstes und letztes Kartenblatt, Laenge, Breite, Zoom] (suche/gebiete.js)
 const SU={L:null,q:"",art:"alle",auf:{},Z:[],back:null,sc:0};
-const SUART=[["ev","Ereignisse und Schlachten","⚔"],["per","Personen","👤"],["land","Länder und Gebiete","🏳"],["ort","Orte und Befestigungen","📍"],["waf","Waffen und Fahrzeuge","🛡"],["bv","Verträge und Bündnisse","🤝"],["tour","Touren und Zeiten","🧭"]];
+const SUART=[["ev","Ereignisse und Schlachten",""],["per","Personen",""],["land","Länder und Gebiete",""],["ort","Orte und Befestigungen",""],["waf","Waffen und Fahrzeuge",""],["bv","Verträge und Bündnisse",""],["tour","Touren und Zeiten",""]];
 const SUBSP=["Verdun","Berliner Mauer","Nelson Mandela","Kenia","Tiger I","6. Juni 1944"];
 const SUZEIT=[["1750-01-01","Siebenjähriger Krieg und Unabhängigkeit der USA","1750 bis 1788",["Siebenjähriger Krieg","Friedrich der Große","Unabhängigkeitskrieg","Aufklärung"],[5,48,3.2]],["1789-01-01","Revolution und Napoleon","1789 bis 1814",["Französische Revolution","Napoleon","Koalitionskriege","Rheinbund"],[5,48,3.2]],["1815-01-01","Zeit der Revolutionen","1815 bis 1849",["Restauration","Biedermeier","Vormärz","Wiener Kongress"],[5,48,3.2]],["1850-01-01","Zeit der Einigungskriege","1850 bis 1879","",[-12,-50,3.2]],["1880-01-01","Zeit der Kolonialreiche","1880 bis 1899",["Kolonialismus","Kolonialzeit","Imperialismus"],[-20,-5,1.6]],["1914-07-28","Erster Weltkrieg","1914 bis 1918",["1. Weltkrieg","WK1","WW1","I. Weltkrieg"],[-15,-50,3.2]],["1919-01-01","Zwischenkriegszeit","1919 bis 1939","Weimarer Republik",[-15,-50,3.2]],["1939-09-01","Zweiter Weltkrieg","1939 bis 1945",["2. Weltkrieg","WK2","WW2","II. Weltkrieg"],[-15,-50,3.2]],["1947-03-15","Kalter Krieg","1947 bis 1991",["Ostblock","Eiserner Vorhang"],[-15,-50,2.4]],["1991-12-26","Zeit nach dem Kalten Krieg","1991 bis 2000","",[-20,-45,2.4]],["2001-01-01","21. Jahrhundert","2001 bis heute",["Gegenwart","Heute"],[-30,-35,1.8]]];
 // Gebraeuchliche Namen, die in Titel und Text so nicht vorkommen: Ereignisnummer -> Suchwoerter
@@ -3385,40 +3392,40 @@ function suF(t){return String(t??"").toLowerCase().replace(/ß/g,"ss").replace(/
 const suW=t=>{const f=suF(t);return " "+f+" "+(/[a-z] \d/.test(f)?f.replace(/([a-z]) (?=\d)/g,"$1")+" ":"")};// "T-34" auch als "t34"
 function suBau(){if(SU.L)return SU.L;const L=[],jahre=(a,b)=>{let o=" ";for(let y=+a.slice(0,4);y<=+(b||a).slice(0,4);y++)o+=y+" ";return o},ev=new Map(D.events.map(e=>[e.id,e])),op=new Map();
   const neu=(k,t,s,ic,al,go,o={})=>{const A=[].concat(al||[]).filter(Boolean);L.push({k,t,s,ic,n:suW(t),a:suW(A.join(" . ")),A:new Set(A.map(suF)),p:suW(o.p||""),y:o.y||" ",x:null,xt:o.xt,w:o.w||0,d:o.d||"",e:o.e,an:o.an,go})};
-  for(const o of OPS){let da=0;for(const i of o.ev||[])if(ev.has(i)){da=1;if(!op.has(i))op.set(i,[]);op.get(i).push(o.name)}if(!da)neu("ev",o.name,`Operation · ${fmtDate(o.von)}`,"➚","",()=>suKarte(suBlatt(o.von,o.bis),o.ziel,3,()=>openOp(o)),{p:o.ziel[2]||"",y:jahre(o.von,o.bis),xt:()=>o.info,w:1,d:o.von})}
+  for(const o of OPS){let da=0;for(const i of o.ev||[])if(ev.has(i)){da=1;if(!op.has(i))op.set(i,[]);op.get(i).push(o.name)}if(!da)neu("ev",o.name,`Operation · ${fmtDate(o.von)}`,"","",()=>suKarte(suBlatt(o.von,o.bis),o.ziel,3,()=>openOp(o)),{p:o.ziel[2]||"",y:jahre(o.von,o.bis),xt:()=>o.info,w:1,d:o.von})}
   for(const e of D.events){const on=op.get(e.id)||[],an=ANIM_EV[e.id],a=an&&ANIM_IDX[an]||on.some(n=>ANIM_IDX[n]);
     neu("ev",e.title,`${fmtRange(e)}${e.place?" · "+e.place:""}`,"",[an,...on,...(SUALIAS[e.id]||"").split("|")],()=>suEreignis(e),{p:e.place,y:jahre(e.date,e.end_date),xt:()=>(e.summary||"")+" . "+(e.description||""),w:e.importance||1,d:e.date,e,an:!!a})}
-  const pn=new Set();for(const[xi,x]of QWER.entries()){for(const n of [x.n,...(x.al||[])])pn.add(suF(n));neu("per",x.n,`${QTYP[x.typ]} · ${x.land}`,LPICO[x.typ],x.al,()=>suLex("per",x.n),{p:x.land,xt:()=>x.f.join(" . "),w:5-xi/QWER.length})}
+  const pn=new Set();for(const[xi,x]of QWER.entries()){for(const n of [x.n,...(x.al||[])])pn.add(suF(n));neu("per",x.n,`${QTYP[x.typ]} · ${x.land}`,LPICO[x.typ]||LPICO.and,x.al,()=>suLex("per",x.n),{p:x.land,xt:()=>x.f.join(" . "),w:5-xi/QWER.length})}
   for(const x of QWAF)neu("waf",x.n,`${QKAT[x.kat]} · ${x.land} · ab ${x.jahr}`,LXICO[x.kat],x.al,()=>suLex("waf",x.n),{p:x.land,y:jahre(String(x.jahr)),xt:()=>x.f.join(" . ")+" . "+LXKAT[x.kat],w:3});
   // Laender: jeder Name, den die Karte zeigt; die anderen Namen desselben Staats sind Suchwoerter
   const G=new Map(),C=D.laender.countries,ka=k=>C[k]?[...new Set([...lnSecs(k).map(s=>s.name),...(LNLAND[k]||[])])]:[],da=new Set(),kk=new Map();
   for(const g of GEBIETE){if(!G.has(g[0]))G.set(g[0],[]);G.get(g[0]).push(g);const k=D.laender.unit[g[1]];if(k){da.add(k);if(!kk.has(k))kk.set(k,[]);kk.get(k).push(g)}}
   for(const[n,R]of G){const ks=[...new Set(R.map(g=>D.laender.unit[g[1]]).filter(Boolean))],a=R.reduce((m,g)=>g[2]<m?g[2]:m,"9"),b=R.reduce((m,g)=>g[3]>m?g[3]:m,"");
-    neu("land",n,`${ks.length?"Land":"Gebiet"} · auf der Karte ${a<"1750-01-09"&&b>"2026-12"?"die ganze Zeit":a<"1750-01-09"?"bis "+b.slice(0,4):b>"2026-12"?"seit "+a.slice(0,4):a.slice(0,4)===b.slice(0,4)?a.slice(0,4):a.slice(0,4)+" bis "+b.slice(0,4)}`,"🏳",[...ks.flatMap(ka),...R.map(g=>g[1]),...(SULAND[n]||"").split("|")],()=>suLand(R),{w:(ks.length?4:2)+(ks.some(k=>LNGM.has(k))?2:0),d:a})}
-  for(const k in C)if(!da.has(k))neu("land",C[k].name,"Länderblatt im Lexikon","🏳",ka(k),()=>suLex("land",k),{w:3});
+    neu("land",n,`${ks.length?"Land":"Gebiet"} · auf der Karte ${a<"1750-01-09"&&b>"2026-12"?"die ganze Zeit":a<"1750-01-09"?"bis "+b.slice(0,4):b>"2026-12"?"seit "+a.slice(0,4):a.slice(0,4)===b.slice(0,4)?a.slice(0,4):a.slice(0,4)+" bis "+b.slice(0,4)}`,"",[...ks.flatMap(ka),...R.map(g=>g[1]),...(SULAND[n]||"").split("|")],()=>suLand(R),{w:(ks.length?4:2)+(ks.some(k=>LNGM.has(k))?2:0),d:a})}
+  for(const k in C)if(!da.has(k))neu("land",C[k].name,"Länderblatt im Lexikon","",ka(k),()=>suLex("land",k),{w:3});
   // Staats- und Regierungschefs, die kein eigenes Personenblatt haben
   const suDoppelt=n=>{const w=suF(n).split(" "),j=w.join(" ");if(pn.has(j)||G.has(n)||/besatz|verwalt|regierung|^(kein|unbesetzt|vakant)/i.test(n))return true;for(let l=2;l<4;l++)for(let i=0;i+l<=w.length;i++){const t=w.slice(i,i+l);if(pn.has(t.join(" "))&&!t.some(x=>/^[ivx]+$/.test(x)))return true}return false};
   const AB={v2:"1750-01-01",v3:"1789-01-01",v4:"1815-01-01",v5:"1850-01-01",v8:"1880-01-01",vor:"1900-01-01",ww1:"1914-07-01",iw:"1919-01-01",ww2:"1939-08-01",kk:"1946-01-01",k7:"1951-01-01",k8:"1971-01-01",k9:"1991-01-01",ka:"2001-01-01"},A=new Map();// ab: erster Tag, an dem das Laenderfenster den Namen zeigt
   for(const k in C)for(const s of lnSecs(k))for(const l of s.leaders||[]){if(suDoppelt(l.name))continue;const q=l.name+"|"+k,o=A.get(q),ab=l.von<(AB[s.era]||"")?AB[s.era]:l.von;if(o){if(l.von<o.von)Object.assign(o,{von:l.von,rolle:l.rolle,vj:l.vj});if(l.bis>o.bis)o.bis=l.bis;if(ab<o.ab)o.ab=ab}else A.set(q,{...l,k,ab,land:s.name})}
 
-  for(const l of A.values()){const a=l.von<"1750-01-02",z=l.bis>="2026-12",v=l.von.slice(0,4),b=l.bis.slice(0,4);neu("per",l.name,`${l.rolle} · ${l.land} · ${a?"bis "+b:z?"seit "+v:v===b?v:v+" bis "+b}`,"👤","",()=>suChef(l,kk.get(l.k)),{p:l.land,xt:()=>l.rolle,w:1,d:l.von})}
-  for(const c of B.cities){const al=[...(OLDNAMES[c[0]]||[]),...(NEWNAMES[c[0]]||[])].map(z=>z[1]);neu("ort",c[0],`Stadt${al.length?" · auch "+[...new Set(al)].join(", "):""}`,"📍",al,()=>suStadt(c),{w:3})}
-  for(const b of BUNKER)neu("ort",b.name,`Verteidigungslinie · ${b.land} · ${b.von.slice(0,4)} bis ${b.bis.slice(0,4)}`,"🧱",["Bunker","Festung"],()=>{const m=b.c[Math.floor(b.c.length/2)];if(!$("bunk").checked)$("bunk").click();suKarte(suBlatt(b.von,b.bis),m,4,()=>openBunker(b))},{p:b.land,xt:()=>b.info,w:2,d:b.von});
+  for(const l of A.values()){const a=l.von<"1750-01-02",z=l.bis>="2026-12",v=l.von.slice(0,4),b=l.bis.slice(0,4);neu("per",l.name,`${l.rolle} · ${l.land} · ${a?"bis "+b:z?"seit "+v:v===b?v:v+" bis "+b}`,"","",()=>suChef(l,kk.get(l.k)),{p:l.land,xt:()=>l.rolle,w:1,d:l.von})}
+  for(const c of B.cities){const al=[...(OLDNAMES[c[0]]||[]),...(NEWNAMES[c[0]]||[])].map(z=>z[1]);neu("ort",c[0],`Stadt${al.length?" · auch "+[...new Set(al)].join(", "):""}`,"",al,()=>suStadt(c),{w:3})}
+  for(const b of BUNKER)neu("ort",b.name,`Verteidigungslinie · ${b.land} · ${b.von.slice(0,4)} bis ${b.bis.slice(0,4)}`,"",["Bunker","Festung"],()=>{const m=b.c[Math.floor(b.c.length/2)];if(!$("bunk").checked)$("bunk").click();suKarte(suBlatt(b.von,b.bis),m,4,()=>openBunker(b))},{p:b.land,xt:()=>b.info,w:2,d:b.von});
   for(const b of BV)neu("bv",b.n,`${BVART[b.art][0]} · ${fmtDate(b.d)} · ${b.p}`,BVART[b.art][1],"",()=>bvMap(b.id),{p:b.p,y:jahre(b.d),xt:()=>b.t,w:2,d:b.d});
   for(const t of TOUREN)neu("tour",t.n,`Tour · ${t.u} · ${t.st.length} Stationen`,t.e,(SUTOUR[t.k]||"").split("|"),()=>{const s=trLoad()[t.k];trStart(t,s&&!s.f&&s.i>0?s.i:-1)},{xt:()=>t.i+" . "+t.st.map(s=>s[5]).join(" . "),w:2});
-  for(const z of SUZEIT)neu("tour",z[1],`Zeit auf der Karte · ${z[2]}`,"📅",z[3],()=>{show(idxOf(z[0]));fly([z[4][0],z[4][1]],z[4][2])},{w:8});
+  for(const z of SUZEIT)neu("tour",z[1],`Zeit auf der Karte · ${z[2]}`,"",z[3],()=>{show(idxOf(z[0]));fly([z[4][0],z[4][1]],z[4][2])},{w:8});
   return SU.L=L}
 // ---- Springen
 const suIdx=d=>{const i=idxOf(d);return D.snapshots[i].date<d&&i+1<D.snapshots.length?i+1:i};// erstes Blatt ab diesem Tag
 function suBlatt(a,b){const d=snapFor(cur).date;return d>=a&&d<=b?cur:d<a?suIdx(a):idxOf(b)}// so nah wie moeglich am gewaehlten Datum
 function suKarte(i,p,z,fertig){show(i);fly([-p[0],-p[1]],z,fertig)}
 function suEreignis(e){suKarte(idxOf(e.date),[e.lon,e.lat],Math.max(k,3),()=>openPop(e))}
-function suLex(art,key){const zu=()=>suOpen();zu.l="🔍 Zurück zur Suche";lxGo(art,key,zu)}
+function suLex(art,key){const zu=()=>suOpen();zu.l=" Zurück zur Suche";lxGo(art,key,zu)}
 function suLandPop(g){let f=null,ba=-1;for(const x of feats(snapFor(cur)))if(x.n===g[1]){const a=d3.geoArea(x.g);if(a>ba){ba=a;f=x}}if(f)openCountry(f,[g[4],g[5]])}
 function suLand(R){const d=snapFor(cur).date,ab=g=>d<g[2]?Date.parse(g[2])-Date.parse(d):d>g[3]?Date.parse(d)-Date.parse(g[3]):0,g=[...R].sort((a,b)=>ab(a)-ab(b)||a[6]-b[6])[0];suKarte(suBlatt(g[2],g[3]),[g[4],g[5]],g[6],()=>suLandPop(g))}
 function suChef(l,R){let i=suIdx(l.ab);if(D.snapshots[i].date>=l.bis)i=idxOf(l.ab);const d=D.snapshots[i].date,g=(R||[]).filter(g=>g[2]<=d&&g[3]>=d).sort((a,b)=>a[6]-b[6])[0];if(!g)return suLex("land",l.k);suKarte(i,[g[4],g[5]],g[6],()=>suLandPop(g))}
 function suStadt(c){const d=snapFor(cur).date,jetzt=cityName(c[0],d),al=[...new Set([c[0],...(OLDNAMES[c[0]]||[]).map(z=>z[1]),...(NEWNAMES[c[0]]||[]).map(z=>z[1])])].filter(n=>n!==jetzt),nah=D.events.filter(e=>e.lat!=null&&d3.geoDistance([c[2],c[1]],[e.lon,e.lat])*6371<35).sort((a,b)=>a.date<b.date?-1:1);
-  fly([-c[2],-c[1]],5,()=>{popEv={lon:c[2],lat:c[1]};pop.innerHTML=`<button class="x" aria-label="Schließen">×</button><h3>📍 ${esc(jetzt)}</h3><div class="m">Stadt${al.length?" · auch "+esc(al.join(", ")):""}</div>${nah.length?`<p class="ci">Was hier und in der Nähe geschah:</p><div class="suort">${nah.map((e,j)=>`<button data-e="${j}"><b>${esc(e.title)}</b><small>${esc(fmtRange(e))}</small></button>`).join("")}</div>`:`<p class="ci">Zu dieser Stadt gibt es auf der Karte kein eigenes Ereignis.</p>`}`;
+  fly([-c[2],-c[1]],5,()=>{popEv={lon:c[2],lat:c[1]};pop.innerHTML=`<button class="x" aria-label="Schließen">×</button><h3> ${esc(jetzt)}</h3><div class="m">Stadt${al.length?" · auch "+esc(al.join(", ")):""}</div>${nah.length?`<p class="ci">Was hier und in der Nähe geschah:</p><div class="suort">${nah.map((e,j)=>`<button data-e="${j}"><b>${esc(e.title)}</b><small>${esc(fmtRange(e))}</small></button>`).join("")}</div>`:`<p class="ci">Zu dieser Stadt gibt es auf der Karte kein eigenes Ereignis.</p>`}`;
     pop.querySelector(".x").addEventListener("click",closePop);pop.querySelectorAll("[data-e]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();closePop();suEreignis(nah[+b.dataset.e])});pop.hidden=false;pop.scrollTop=0;placePop()})}
 // ---- Suchen
 // Datum aus der Eingabe: "1943", "Juni 1944", "6. Juni 1944", "6.6.1944", "1944-06-06" -> [von, bis, Text] oder null
@@ -3438,7 +3445,7 @@ function suFinde(q){const L=suBau();let hin="";const dt=suDatum(q);
   if(dt&&!dt.length)return{R:[],hin:"Dieses Datum gibt es nicht. Schau bitte noch einmal auf Tag und Monat."};
   if(dt){const[a,b,t]=dt,S=D.snapshots,z0=S[0].date,z1="2026-12-31";if(b<z0||a>z1)return{R:[],hin:`Die Karte zeigt die Zeit von 1750 bis 2026. Das ${a===b?"Datum":t.startsWith("Jahr")?"Jahr":"Datum"} liegt außerhalb.`};
     const dau=o=>o.e&&o.e.end_date?Date.parse(o.e.end_date)-Date.parse(o.d):0,R=L.filter(o=>o.d&&(o.k==="bv"?o.d>=a&&o.d<=b:o.k==="ev"&&o.d<=b&&((o.e&&o.e.end_date)||o.d)>=a)).map(o=>({o,p:(o.w*10)+(o.d>=a?25:0)-Math.min(20,dau(o)/864e5/20)}));
-    const s={k:"tour",t:`${t} auf der Karte zeigen`,s:"Springt mit dem Regler zu dieser Zeit",ic:"📅",go:()=>{show(idxOf(a<z0?z0:a))}};R.sort((x,y)=>y.p-x.p||(x.o.d<y.o.d?-1:1));return{R:[{o:s,p:999},...R],hin,datum:1}}
+    const s={k:"tour",t:`${t} auf der Karte zeigen`,s:"Springt mit dem Regler zu dieser Zeit",ic:"",go:()=>{show(idxOf(a<z0?z0:a))}};R.sort((x,y)=>y.p-x.p||(x.o.d<y.o.d?-1:1));return{R:[{o:s,p:999},...R],hin,datum:1}}
   const f=suF(q);if(!f)return{R:[],hin:""};let W=[...new Set(f.split(" "))];const wg=W.filter(w=>!SUSTOP.has(w));if(wg.length)W=wg;
   const lauf=(W,N=[])=>{const ph=" "+W.join(" ")+" ",hit=W.map(()=>0),nam=W.map(()=>0),R=[];for(const o of L){let s=0,n=0;for(let i=0;i<W.length;i++){let p=suPkt(o,W[i]);if(N[i]&&p<30)p=Math.max(p,suPkt(o,N[i][0])*.85);if(p){if(p>17)nam[i]=1;hit[i]++;n++;s+=p}}if(!n)continue;s/=W.length;const kern=o.n.trim();
       if(kern===f||o.k!=="land"&&o.A.has(f))s+=70;else if(o.k==="per"&&o.n.endsWith(" "+f+" "))s+=38;else if(o.n.startsWith(" "+f+" "))s+=o.k==="per"?(o.w>3?28:5):38;else if(o.n.startsWith(" "+f))s+=24;else if(o.n.includes(ph)||o.a.includes(ph)||o.a.includes(" "+f+" "))s+=20;R.push({o,p:s+o.w*2.2-Math.min(6,kern.length/14),n})}return{R,hit,nam}};
@@ -3466,7 +3473,7 @@ function suZeig(){const l=$("sul"),fl=$("suf"),q=SU.q.trim();SU.Z=[];
   const da=SUART.filter(a=>G.get(a[0]).length).sort((a,b)=>G.get(b[0])[0].p-G.get(a[0])[0].p);
   fl.innerHTML=da.length>1?[["alle","Alle"],...da].map(a=>`<button data-a="${a[0]}" aria-pressed="${SU.art===a[0]}">${a[1].split(" und ")[0]}${a[0]==="alle"?"":` <small>${G.get(a[0]).length}</small>`}</button>`).join(""):"";
   fl.querySelectorAll("button").forEach(b=>b.onclick=()=>{SU.art=b.dataset.a;suZeig();$("suche").scrollTop=0;const n=$("suf").querySelector(`[data-a="${SU.art}"]`);if(n)n.focus({preventScroll:true})});
-  const z=r=>{const o=r.o,i=SU.Z.push(o)-1;return `<button class="sur" data-i="${i}"><i aria-hidden="true">${o.e?`<u style="background:${CATCOL[o.e.category]}"></u>`:o.ic}</i><span><b>${esc(o.t)}</b><small>${esc(o.s)}${o.an?` · <em>▶ Animation</em>`:""}</small></span></button>`};
+  const z=r=>{const o=r.o,i=SU.Z.push(o)-1;return `<button class="sur" data-i="${i}"><i aria-hidden="true">${o.e?`<u style="background:${CATCOL[o.e.category]}"></u>`:o.ic}</i><span><b>${esc(o.t)}</b><small>${esc(o.s)}${o.an?` · <em> Animation</em>`:""}</small></span></button>`};
   let h=hin?`<p class="suh">${esc(hin)}</p>`:"";
   if(!R.length)h+=hin?"":`<p class="suh">Nichts zu „${esc(q)}“ gefunden. Versuche ein anderes Wort, zum Beispiel den Namen eines Orts oder eine Jahreszahl.</p>`;
   for(const a of da){if(SU.art!=="alle"&&SU.art!==a[0])continue;const T=G.get(a[0]),n=SU.art===a[0]?(SU.auf[a[0]]||40):5;h+=`<h3>${a[1]} <small>${T.length}</small></h3>${T.slice(0,n).map(z).join("")}${T.length>n?`<button class="sum" data-m="${a[0]}">${SU.art==="alle"?`Alle ${T.length} zeigen`:`Weitere zeigen (noch ${T.length-n})`}</button>`:""}`}
@@ -3559,7 +3566,7 @@ function vgZeilen(A,B,d){const zwei=(t,f)=>{const a=A&&f(A),b=B&&f(B);if(!a&&!b)
   const balken=(v,m,x)=>`<i class="vgb" style="width:${Math.max(1,v/m*100).toFixed(1)}%;background:${VGC[x===A?0:1]}"></i>`;
   return zwei("Fläche",x=>`<b>${vgKm(x.e[1])}</b>${balken(x.e[1],mx,x)}${x.e[2]?`<small>dazu ${vgKm(x.e[2])} abhängige Gebiete</small>`:""}`)
   +zwei("Einwohner",x=>x.v&&`<b>etwa ${vgMio(x.v[1])}</b>${balken(x.v[1],mv,x)}<small>Stand ${x.v[0]}${x.v[2]?", grobe Schätzung":""}</small>`||'<span class="vgno">keine verlässliche Zahl bekannt</span>')
-  +zwei("Anführer",x=>{if(!x.C)return"";const l=(x.C.leaders||[]).filter(l=>l.von<=d&&d<l.bis);return l.length?l.map(l=>{const P=lkPerson(l.name),im=P&&QIMG.d&&QIMG.d[P.n];return`<div class="vgp">${im?`<img src="${im.src}" alt="">`:""}<span>${P?`<button data-p="${esc(P.n)}">${esc(l.name)} 📖</button>`:`<b>${esc(l.name)}</b>`}<small>${esc(l.rolle)}</small></span></div>`}).join(""):`<span class="vgno">Das Amt war gerade nicht besetzt oder wechselte.</span>`})
+  +zwei("Anführer",x=>{if(!x.C)return"";const l=(x.C.leaders||[]).filter(l=>l.von<=d&&d<l.bis);return l.length?l.map(l=>{const P=lkPerson(l.name),im=P&&QIMG.d&&QIMG.d[P.n];return`<div class="vgp">${im?`<img src="${im.src}" alt="">`:""}<span>${P?`<button data-p="${esc(P.n)}">${esc(l.name)} </button>`:`<b>${esc(l.name)}</b>`}<small>${esc(l.rolle)}</small></span></div>`}).join(""):`<span class="vgno">Das Amt war gerade nicht besetzt oder wechselte.</span>`})
   +zwei("Staatsform",x=>(x.stf?`<span class="vgs"><i class="kesw" style="background:${STFC[x.stf][1]}"></i>${esc(stfN(x.stf,VG.d))}</span>`:"")+(x.C&&x.C.staat?`<p>${esc(x.C.staat)}</p>`:""))
   +zwei("Ideologie",x=>x.C&&x.C.ideo?esc(x.C.ideo):"")
   +zwei("Bündnisse und Lager",x=>{const s=(x.C&&x.C.kkS&&x.C.lager?`<p>${esc(x.C.lager)}</p>`:"")+(x.bd.length?`<ul>${x.bd.map(y=>`<li>${esc(y.z[1]||y.b.n)}</li>`).join("")}</ul>`:"");return s||"Keine Bündnisse eingetragen"})
@@ -3582,9 +3589,9 @@ function vgTeilNeu(){const d=VG.d,i=idxOf(d),h=$("lex");if(!$("vgy"))return;cons
     const g=h.querySelectorAll(".vggo")[n];g.disabled=!x;h.querySelectorAll(".vgbl")[n].disabled=!x});
   $("vgg").innerHTML=vgBeide(I[0],I[1],d);$("vgz").innerHTML=I[0]||I[1]?vgZeilen(I[0],I[1],d):"";
   $("vgz").querySelectorAll("button[data-p]").forEach(b=>b.onclick=()=>vgWeg("per",b.dataset.p));VG.I=I}
-function vgWeg(art,key){const zu=()=>vgOpen();zu.l="⇄ Zurück zum Vergleich";const s=$("lex").scrollTop;VG.st=s;lxGo(art,key,zu)}
-function vgStopp(){if(VG.uhr){clearInterval(VG.uhr);VG.uhr=null;const b=$("vgp");if(b){b.textContent="▶";b.setAttribute("aria-label","Abspielen")}}}
-function vgSpiel(){if(VG.uhr)return vgStopp();if(VG.d>=vgHeute())vgSetz("1750-07-01");$("vgp").textContent="❚❚";$("vgp").setAttribute("aria-label","Anhalten");
+function vgWeg(art,key){const zu=()=>vgOpen();zu.l=" Zurück zum Vergleich";const s=$("lex").scrollTop;VG.st=s;lxGo(art,key,zu)}
+function vgStopp(){if(VG.uhr){clearInterval(VG.uhr);VG.uhr=null;const b=$("vgp");if(b){b.textContent="";b.setAttribute("aria-label","Abspielen")}}}
+function vgSpiel(){if(VG.uhr)return vgStopp();if(VG.d>=vgHeute())vgSetz("1750-07-01");$("vgp").textContent="";$("vgp").setAttribute("aria-label","Anhalten");
   VG.uhr=setInterval(()=>{if(!VG.an||!LX.on||!$("vgp"))return vgStopp();if($("vgk").classList.contains("lade"))return;const y=+VG.d.slice(0,4)+1;vgSetz(y+"-07-01");if(y+"-07-01">=vgHeute())vgStopp()},450)}
 function vgListe(){const q=vgWort(VG.q),L=VGL.map((x,i)=>({i,x})).filter(({i,x})=>!q||vgWort(x[0]+" "+x[4]+" "+x[1].split(" ").map(k=>{k=k.split("@")[0];return lnSecs(k).map(s=>s.name).join(" ")+" "+(LNLAND[k]||[])[0]}).join(" ")).includes(q))
     .sort((a,b)=>(q?(vgWort(b.x[0]).startsWith(q)-vgWort(a.x[0]).startsWith(q)):0)||(!a.x[3]<!b.x[3]?1:!a.x[3]>!b.x[3]?-1:0)||a.x[0].localeCompare(b.x[0],"de")),da=L.filter(z=>!z.x[3]),alt=L.filter(z=>z.x[3]),
@@ -3593,13 +3600,13 @@ function vgListe(){const q=vgWort(VG.q),L=VGL.map((x,i)=>({i,x})).filter(({i,x})
   $("vgl").querySelectorAll("button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,s=VG.wahl,o=s==="a"?"b":"a";if(VG[o]===i)VG[o]=VG[s];VG[s]=i;VG.wahl=null;VG.q="";vgShow();const f=$("lex").querySelector(`.vgw button[data-s="${s}"]`);if(f)f.focus({preventScroll:true})})}
 function vgWahl(s){VG.wahl=VG.wahl===s?null:s;VG.q="";const h=$("lex"),t=h.scrollTop;vgShow();h.scrollTop=t;if(VG.wahl){const e=$("vgs");e.focus({preventScroll:true});e.scrollIntoView({block:"nearest"})}}
 function vgShow(){LX.cur=null;const h=$("lex"),knopf=(s,n)=>`<button data-s="${s}" aria-expanded="${VG.wahl===s}"><i class="kesw" style="background:${VGC[n]}"></i><span><b>${esc(VGL[VG[s]][0])}</b><small>${vgZeitraum(VG[s])}</small></span><span aria-hidden="true">▾</span></button>`;
-  h.innerHTML=`<div class="lxd land vg"><div class="lxh"><button class="lxback">‹ Zur Übersicht</button><span style="flex:1"></span>${LX.back?`<button class="lxback lxmapb">${LX.back.l||"🌍 Zurück zur Karte"}</button>`:""}<button class="lxx" aria-label="Lexikon schließen">×</button></div>
-  <h3>⇄ Zwei Länder vergleichen</h3>
-  <div class="vgw">${knopf("a",0)}<button id="vgt" aria-label="Länder tauschen" title="Tauschen">⇄</button>${knopf("b",1)}</div>
+  h.innerHTML=`<div class="lxd land vg"><div class="lxh"><button class="lxback">‹ Zur Übersicht</button><span style="flex:1"></span>${LX.back?`<button class="lxback lxmapb">${LX.back.l||" Zurück zur Karte"}</button>`:""}<button class="lxx" aria-label="Lexikon schließen">×</button></div>
+  <h3> Zwei Länder vergleichen</h3>
+  <div class="vgw">${knopf("a",0)}<button id="vgt" aria-label="Länder tauschen" title="Tauschen"></button>${knopf("b",1)}</div>
   ${VG.wahl?`<div class="vgpick"><input id="vgs" type="search" placeholder="Land suchen …" aria-label="${VG.wahl==="a"?"Erstes":"Zweites"} Land suchen" value="${esc(VG.q)}"><div id="vgl"></div></div>`:""}
-  <div class="vgzeit"><div class="vgd"><button id="vgv" aria-label="Ein Jahr zurück">‹</button><b id="vgd" aria-live="polite"></b><button id="vgn1" aria-label="Ein Jahr vor">›</button><button id="vgp" aria-label="Abspielen">▶</button></div>
+  <div class="vgzeit"><div class="vgd"><button id="vgv" aria-label="Ein Jahr zurück">‹</button><b id="vgd" aria-live="polite"></b><button id="vgn1" aria-label="Ein Jahr vor">›</button><button id="vgp" aria-label="Abspielen"></button></div>
   <input id="vgy" type="range" min="1750" max="${vgHeute().slice(0,4)}" step="1" aria-label="Jahr"><div class="vgq">${[["1750","1750-07-01"],["1789","1789-07-01"],["1815","1815-07-01"],["1850","1850-07-01"],["1871","1871-07-01"],["1914","1914-08-08"],["1919","1919-07-01"],["1939","1939-09-08"],["1942","1942-07-01"],["1950","1950-07-01"],["1991","1991-07-01"],["Heute",vgHeute()]].map(([n,d])=>`<button data-d="${d}">${n}</button>`).join("")}</div></div>
-  <div class="vgk" id="vgk">${[0,1].map(n=>`<div><div class="vgn"></div><canvas role="img"></canvas><div class="vgx"><button class="vggo">🌍 Auf der Karte</button><button class="vgbl">📖 Länderblatt</button></div></div>`).join("")}</div>
+  <div class="vgk" id="vgk">${[0,1].map(n=>`<div><div class="vgn"></div><canvas role="img"></canvas><div class="vgx"><button class="vggo"> Auf der Karte</button><button class="vgbl"> Länderblatt</button></div></div>`).join("")}</div>
   <label class="vgc"><input type="checkbox" id="vgm"${VG.gleich?" checked":""}> Beide Karten im gleichen Maßstab</label>
   <div id="vgg"></div><div id="vgz"></div>
   <h4>Fläche von 1750 bis heute</h4>${vgLeg()}<label class="vgc"><input type="checkbox" id="vgkol"${VG.kol?" checked":""}> Mit Kolonien und anderen abhängigen Gebieten</label>${vgDia("vgdf","f")}
@@ -3699,21 +3706,21 @@ function splAuf(b){SPL.b=b;const zeig=()=>{if(SPL.h)SPL.h.hidden=false;else{cons
 // ---- Ende Minispiele
 // ---- Startseite mit Kurzanleitung (einmal beim ersten Öffnen, später über das Menü)
 const STZ=[["1789-07-15","1789","Französische Revolution","eu"],["1812-09-15","1812","Napoleon in Moskau","eu"],["1850-01-01","1850","Viele kleine deutsche Staaten","eu"],["1880-01-01","1880","Zeit der Kolonialreiche","af"],["1900-01-01","1900","Kolonialreiche und Burenkrieg","eu"],["1914-08-01","1914","Erster Weltkrieg","eu"],["1939-09-01","1939","Zweiter Weltkrieg","eu"],["1950-07-01","1950","Kalter Krieg und Koreakrieg","as"],["1960-01-01","1960","Neue Staaten in Afrika","af"],["1975-04-29","1975","Ende des Vietnamkriegs","as"],["1989-11-09","1989","Fall der Berliner Mauer","eu"],["1995-07-11","1995","Krieg in Bosnien","eu"],["2022-02-24","2022","Russischer Angriff auf die Ukraine","eu"]];
-const STH=[["▶","Zeit bewegen","Schiebe den Regler unter der Karte oder drücke ▶. Die Karte läuft dann Woche für Woche weiter."],
-  ["🌍","Globus drehen","Ziehe mit dem Finger oder der Maus. Zum Vergrößern nimmst du zwei Finger, das Mausrad oder + und −."],
-  ["👆","Land antippen","Du siehst, wer das Land regierte, welche Staatsform es hatte und vieles mehr."],
+const STH=[["","Zeit bewegen","Schiebe den Regler unter der Karte oder drücke . Die Karte läuft dann Woche für Woche weiter."],
+  ["","Globus drehen","Ziehe mit dem Finger oder der Maus. Zum Vergrößern nimmst du zwei Finger, das Mausrad oder + und −."],
+  ["","Land antippen","Du siehst, wer das Land regierte, welche Staatsform es hatte und vieles mehr."],
   ["●","Punkte antippen","Jeder Punkt ist ein Ereignis. Viele Schlachten kannst du dir auch als Animation ansehen."],
-  ["🔍","Suchen","Tippe auf die Lupe und gib eine Schlacht, eine Person, ein Land oder ein Datum ein."],
-  ["⇄","Länder vergleichen","Öffne im Menü „Zwei Länder vergleichen“ und wähle zwei Länder und ein Jahr aus."],
-  ["🧭","Tour machen","Eine Tour führt dich Station für Station durch einen Krieg oder ein Thema."],
-  ["☰","Menü öffnen","Dort findest du Truppen, Statistik und andere Farben für die Karte, dazu Quiz und Lexikon."]];
+  ["","Suchen","Tippe auf die Lupe und gib eine Schlacht, eine Person, ein Land oder ein Datum ein."],
+  ["","Länder vergleichen","Öffne im Menü „Zwei Länder vergleichen“ und wähle zwei Länder und ein Jahr aus."],
+  ["","Tour machen","Eine Tour führt dich Station für Station durch einen Krieg oder ein Thema."],
+  ["","Menü öffnen","Dort findest du Truppen, Statistik und andere Farben für die Karte, dazu Quiz und Lexikon."]];
 function stSeen(){try{return localStorage.getItem("ww_start")==="1"}catch(e){return false}}
 let stLogo="",stBack=null;
 function stClose(){const h=$("start");if(!h||h.hidden)return;h.hidden=true;document.documentElement.classList.remove("stopen");try{localStorage.setItem("ww_start","1")}catch(e){}if(stBack&&stBack.isConnected)stBack.focus({preventScroll:true})}
 function stOpen(back){const h=$("start");stBack=back||null;
   h.innerHTML=`<div class="stin"><button class="stx" aria-label="Schließen">×</button><div class="sthead">${stLogo?`<img src="${stLogo}" alt="">`:""}<div><h2 id="sth">WorldWap</h2><p>Sieh zu, wie sich die Welt von 1750 bis heute verändert: Grenzen, Kriege, Menschen.</p></div></div>${window.WWH?`<button class="lgb" type="button" aria-label="${WWH.lgl}">${WWH.lg}</button>`:""}
-    <button class="stbig" id="stt">🧭 Geführte Tour starten</button><h3>Oder wähle ein Jahr</h3><div class="stz">${STZ.map((z,i)=>`<button data-z="${i}"><b>${z[1]}</b><span>${z[2]}</span></button>`).join("")}</div>
-    <div class="stgo"><button id="stq">🎯 Quiz spielen</button><button id="stl">📖 Lexikon öffnen</button><button id="stsp">🎮 Minispiele</button></div>
+    <button class="stbig" id="stt"> Geführte Tour starten</button><h3>Oder wähle ein Jahr</h3><div class="stz">${STZ.map((z,i)=>`<button data-z="${i}"><b>${z[1]}</b><span>${z[2]}</span></button>`).join("")}</div>
+    <div class="stgo"><button id="stq"> Quiz spielen</button><button id="stl"> Lexikon öffnen</button><button id="stsp"> Minispiele</button></div>
     <h3>So geht’s</h3><ul class="sthelp">${STH.map(x=>`<li><i aria-hidden="true">${x[0]}</i><div><b>${x[1]}</b><br>${x[2]}</div></li>`).join("")}</ul>
     <p class="stnote">Diese Seite findest du später im Menü unter „Kurzanleitung“.</p></div>
     <div class="stfoot"><button id="stok">Zur Karte</button></div>`;
@@ -3787,7 +3794,7 @@ let btlOn=false,btlSort="date",btlAnim=false;
 const ANIM_EV={};
 function animFor(e){const f=ANIM_EV[e.id];if(f&&ANIM[f])return f;return Object.keys(ANIM).find(n=>OPS.some(o=>o.name===n&&(o.ev||[]).includes(e.id)))}
 function btlItem(e,j,a,b){const end=e.end_date||e.date,now=e.date<=b&&end>=a;
-  return `<button class="ev${now?" now":""}" data-k="${j}"><b><span class="dot" style="background:${CATCOL[e.category]}"></span>${esc(e.title)}</b>${animFor(e)?`<span class="anb" title="Animation direkt öffnen">▶ Animation</span>`:""}<small>${esc(fmtRange(e))} · ${esc(e.place)}</small></button>`}
+  return `<button class="ev${now?" now":""}" data-k="${j}"><b><span class="dot" style="background:${CATCOL[e.category]}"></span>${esc(e.title)}</b>${animFor(e)?`<span class="anb" title="Animation direkt öffnen"> Animation</span>`:""}<small>${esc(fmtRange(e))} · ${esc(e.place)}</small></button>`}
 function renderBattles(keepScroll){
   const L=$("list"),st=L.scrollTop,a=mStart(cur),b=mEnd(cur);
   const all=D.events.filter(e=>isBattle(e)&&(!btlAnim||animFor(e))).sort((x,y)=>x.date.localeCompare(y.date)||x.id-y.id);
@@ -3802,7 +3809,7 @@ function renderBattles(keepScroll){
   L.querySelectorAll(".ev").forEach(btn=>btn.addEventListener("click",ev=>{const e=all[+btn.dataset.k];if(ev.target.closest(".anb")){openAnim(animFor(e));return}closePop();if(timer)togglePlay();show(idxOf(e.date));fly([-e.lon,-e.lat],Math.max(k,3),()=>openPop(e))}));
   if(keepScroll)L.scrollTop=st;else{const n=L.querySelector(".ev.now");if(n)L.scrollTop=n.offsetTop-L.offsetTop-40;else L.scrollTop=0}
 }
-function setBattles(on){btlOn=on;$("btlbtn").setAttribute("aria-pressed",on);$("btlbtn").textContent=on?"✕ Ereignisse des Monats":"⚔ Alle Schlachten";$("btlsort").hidden=!on;
+function setBattles(on){btlOn=on;$("btlbtn").setAttribute("aria-pressed",on);$("btlbtn").textContent=on?" Ereignisse des Monats":" Alle Schlachten";$("btlsort").hidden=!on;
   if(on){if(document.body.classList.contains("nolist"))$("sidetog").click();renderBattles(false)}else events()}
 function initBattles(){
   $("btlbtn").addEventListener("click",()=>setBattles(!btlOn));
@@ -3827,9 +3834,9 @@ function events(){
 }
 function togglePlay(){
   const b=$("play");
-  if(timer){clearInterval(timer);timer=null;b.textContent="▶";b.classList.remove("on");b.setAttribute("aria-label","Abspielen");return}
+  if(timer){clearInterval(timer);timer=null;b.textContent="";b.classList.remove("on");b.setAttribute("aria-label","Abspielen");return}
   if(snapStep(cur,1)===cur)show(0);
-  b.textContent="❚❚";b.classList.add("on");b.setAttribute("aria-label","Anhalten");
+  b.textContent="";b.classList.add("on");b.setAttribute("aria-label","Anhalten");
   timer=setInterval(()=>{const n=snapStep(cur,1);if(n===cur){togglePlay();return}if(!wlWeiter(n))return;show(n)},+$("speed").value);
 }
 const WWT={OPS,ANIM_EV,BV,QWER,QWAF,K50N,K15N,K89N,K75N,TOUREN,GEBIETE,QPLEX,QLEX,BTLZ,BVG,ANIM_META,ZLT,NBG,VGL,VGF,VGE,LVN,QKWF,QKWA,QKWP,QZAHL,ANIM_ATK,QZIT,QSZ,QWKA,QAN2,QVF,QKWK,QKK,QKWS,QWKF,QNK,QKKA,QKWU,QVA,QKKK,QKWW,QVK,QX_EV,KK_EV};
